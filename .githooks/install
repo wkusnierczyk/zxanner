@@ -1,0 +1,17 @@
+#!/bin/sh
+# Copies the repository's hooks into the clone's own hooks directory, which every worktree shares.
+# A hook already there that is not ours is left alone, and the script says so.
+set -eu
+src=$(cd "$(dirname "$0")" && pwd)
+dir=$(git rev-parse --path-format=absolute --git-common-dir)/hooks
+mkdir -p "$dir"
+for name in pre-commit pre-merge-commit; do
+  target=$dir/$name
+  if [ -e "$target" ] && ! grep -q 'move only through merged' "$target" && ! grep -q 'same guard as' "$target"; then
+    printf >&2 'install: %s exists and is not a zxanner hook; left as it is.\n' "$target"
+    continue
+  fi
+  cp "$src/$name" "$target"
+  chmod +x "$target"
+  printf 'install: %s\n' "$target"
+done

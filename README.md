@@ -1,0 +1,32 @@
+# zxanner
+
+A customisable scanning service and UI, independent of the scanner it talks to.
+
+zxanner has three layers: device backends that talk to scanners (eSCL first), a local HTTP service
+that runs scan jobs and a non-destructive image pipeline, and a web UI that only calls the service's
+API. Every limit, option and default comes from the capabilities the device declares at runtime.
+
+- [Design](docs/DESIGN.md)
+
+**Status:** in development, before its first release.
+
+## Development
+
+Needs [uv](https://docs.astral.sh/uv/); it fetches Python 3.12 itself.
+
+```sh
+make setup   # install the workspace and the git hooks
+make check   # lint, types and tests: what CI runs
+make fmt     # fix formatting
+```
+
+| Package | What it is |
+|---|---|
+| `packages/zxanner-device` | The backend interface, capability model, validation, quirks |
+| `packages/zxanner-escl` | The eSCL backend |
+| `packages/zxanner-core` | Image pipeline, storage, presets |
+| `packages/zxanner-service` | The HTTP service |
+| `packages/zxanner-cli` | The `zx` command |
+
+Work goes through issue branches (`<issue>-<kind>-<slug>`) and pull requests into the open release
+branch, `dev-<version>`. `main` moves only by fast-forward to a finished release branch.
