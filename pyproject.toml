@@ -1,0 +1,62 @@
+# The workspace root. It is not a package itself: installing it installs every package under
+# `packages/` (and the developer tools under `tools/`) in editable form.
+[project]
+name = "zxanner-workspace"
+version = "0"
+requires-python = ">=3.12"
+dependencies = [
+  "zxanner-cli",
+  "zxanner-core",
+  "zxanner-device",
+  "zxanner-escl",
+  "zxanner-service",
+]
+
+[dependency-groups]
+dev = [
+  "hypothesis>=6.100",
+  "mypy>=1.11",
+  "pytest>=8.3",
+  "pytest-asyncio>=0.24",
+  "ruff>=0.6",
+]
+
+[tool.uv]
+package = false
+
+[tool.uv.workspace]
+members = ["packages/*"]
+
+[tool.uv.sources]
+zxanner-cli = { workspace = true }
+zxanner-core = { workspace = true }
+zxanner-device = { workspace = true }
+zxanner-escl = { workspace = true }
+zxanner-service = { workspace = true }
+
+[tool.ruff]
+extend-exclude = ["*.md"]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF", "ASYNC", "PTH", "C4", "PIE", "RET"]
+ignore = ["RUF001", "RUF002", "RUF003"] # typographic characters in text are intended
+
+[tool.mypy]
+strict = true
+python_version = "3.12"
+packages = [
+  "zxanner_cli",
+  "zxanner_core",
+  "zxanner_device",
+  "zxanner_escl",
+  "zxanner_service",
+]
+
+[tool.pytest.ini_options]
+addopts = "--import-mode=importlib --strict-markers -q"
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["packages", "tools"]
+filterwarnings = ["error"]
