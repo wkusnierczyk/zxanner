@@ -46,7 +46,11 @@ def base_url(address: str) -> str:
     text = address.strip()
     if "://" not in text:
         text = f"http://{text}"
-    parts = urlsplit(text)
+    try:
+        parts = urlsplit(text)
+        _ = parts.port  # raises for what is no port
+    except ValueError:
+        raise ScannerError(ErrorCode.UNREACHABLE, f"{address!r} is no device address") from None
     if parts.scheme not in ("http", "https") or not parts.hostname:
         raise ScannerError(ErrorCode.UNREACHABLE, f"{address!r} is no device address")
     path = parts.path.rstrip("/") or DEFAULT_PATH

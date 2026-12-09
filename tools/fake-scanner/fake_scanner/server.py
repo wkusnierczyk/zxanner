@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import contextlib
 import json
+import sys
 import threading
 import time
 import uuid
@@ -116,8 +117,7 @@ class FakeScanner:
 
     def start(self) -> Self:
         handler = type("Handler", (_Handler,), {"device": self})
-        server = ThreadingHTTPServer((self._host, self._port), handler)
-        server.daemon_threads = True
+        server = _Server((self._host, self._port), handler)
         self._port = server.server_address[1]
         self._server = server
         threading.Thread(
@@ -449,6 +449,15 @@ class _Declared:
             if not low <= value <= high or (value - low) % int(_first(found, "Step") or 1):
                 return False
         return True
+
+
+class _Server(ThreadingHTTPServer):
+    daemon_threads = True
+
+    def handle_error(self, request: Any, client_address: Any) -> None:
+        """A client that goes away mid-request is part of the job; anything else is a bug here."""
+        if not isinstance(sys.exception(), ConnectionError):
+            super().handle_error(request, client_address)
 
 
 class _Handler(BaseHTTPRequestHandler):
