@@ -101,6 +101,22 @@ meanwhile. Each release's notes say which hardware gates are still open. Until t
 probed, no quirk, profile or measurement claims to describe it: synthetic fixtures are marked
 `synthetic` in their metadata and live under `fixtures/synthetic/`.
 
+### D-014. The shape of the neutral capability model
+
+*Date:* 2026-12-10. *Status:* provisional.
+
+- Lengths are millimetres. eSCL counts in 1/300 inch and SANE in millimetres; each backend converts at
+  its edge.
+- A source declares one or more *profiles*: colours, formats and resolutions valid in any combination
+  with each other. A device whose resolutions depend on the colour mode declares several.
+- Adjustments and extras share one typed option vocabulary (number, bool, choice), which is all the UI
+  needs to draw a control.
+- A `DeviceId` is made of the backend, make, model and serial number or UUID. The firmware version is
+  left out, although the design lists it: an update would orphan the ICC profiles and measurements kept
+  for the device. Quirks still match on firmware.
+- Two codes the design's list lacks: `multiple_regions_unsupported`, and typed delivery warnings for a
+  wrong size, colour mode or format beside the wrong resolution.
+
 ## Open questions
 
 The design's [open questions](DESIGN.md#open-questions), what answers each, and the default in use
