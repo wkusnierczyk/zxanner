@@ -289,6 +289,7 @@ def test_addresses(address: str, url: str) -> None:
     assert base_url(address) == url
 
 
-def test_an_address_that_is_none() -> None:
+@pytest.mark.parametrize("address", ["ftp://x", "", "epson2:libusb:001:004", "http://[x"])
+def test_an_address_that_is_none(address: str) -> None:
     with pytest.raises(ScannerError):
-        base_url("ftp://x")
+        base_url(address)
