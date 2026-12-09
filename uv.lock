@@ -1188,13 +1188,6 @@ requires-dist = [
 name = "zxanner-workspace"
 version = "0"
 source = { virtual = "." }
-dependencies = [
-    { name = "zxanner-cli" },
-    { name = "zxanner-core" },
-    { name = "zxanner-device" },
-    { name = "zxanner-escl" },
-    { name = "zxanner-service" },
-]
 
 [package.dev-dependencies]
 dev = [
@@ -1209,13 +1202,6 @@ dev = [
 ]
 
 [package.metadata]
-requires-dist = [
-    { name = "zxanner-cli", editable = "packages/zxanner-cli" },
-    { name = "zxanner-core", editable = "packages/zxanner-core" },
-    { name = "zxanner-device", editable = "packages/zxanner-device" },
-    { name = "zxanner-escl", editable = "packages/zxanner-escl" },
-    { name = "zxanner-service", editable = "packages/zxanner-service" },
-]
 
 [package.metadata.requires-dev]
 dev = [

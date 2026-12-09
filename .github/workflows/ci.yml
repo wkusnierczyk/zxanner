@@ -27,13 +27,13 @@ jobs:
         with:
           enable-cache: true
       - name: Install, from the lockfile as committed
-        run: uv sync --locked
+        run: uv sync --locked --all-packages
       - name: Lint
         run: make lint
       - name: Types
         run: make types
-      - name: Quirks have evidence
-        run: make quirks
+      - name: Structure
+        run: make structure
       - name: Tests
         run: make test
       - name: Packages build
