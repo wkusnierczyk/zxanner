@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import re
-from collections.abc import AsyncIterator
+from collections.abc import AsyncGenerator
 from enum import StrEnum
 from typing import TYPE_CHECKING, Annotated, Any, ClassVar, Protocol, runtime_checkable
 
@@ -145,8 +145,12 @@ class ScannerBackend(Protocol):
 
     async def start(self, device: DeviceId, request: ValidatedRequest) -> JobHandle: ...
 
-    def pages(self, job: JobHandle) -> AsyncIterator[DeliveredPage]:
-        """The job's pages as they arrive. Ends when the device has no more."""
+    def pages(self, job: JobHandle) -> AsyncGenerator[DeliveredPage]:
+        """The job's pages as they arrive. Ends when the device has no more.
+
+        Closing it early deletes the job on the device, so a caller that may leave the loop before
+        its end wraps it in `contextlib.aclosing`.
+        """
         ...
 
     async def cancel(self, job: JobHandle) -> None: ...
