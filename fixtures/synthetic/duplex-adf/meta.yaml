@@ -1,0 +1,4 @@
+# A sheet-fed document scanner that reads both sides. No flatbed, resolutions as a range, no JPEG.
+protocol: escl
+provenance: synthetic
+faults: [busy, feeder_empty, jam, cover_open, asleep, cancel, abort]
