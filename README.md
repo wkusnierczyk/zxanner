@@ -7,6 +7,7 @@ that runs scan jobs and a non-destructive image pipeline, and a web UI that only
 API. Every limit, option and default comes from the capabilities the device declares at runtime.
 
 - [Design](docs/DESIGN.md)
+- [Decisions](docs/DECISIONS.md)
 
 **Status:** in development, before its first release.
 
