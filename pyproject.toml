@@ -1,16 +1,10 @@
-# The workspace root. It is not a package itself: installing it installs every package under
-# `packages/` (and the developer tools under `tools/`) in editable form.
+# The workspace root. It is not a package itself: `uv sync --all-packages` installs every package under
+# `packages/` (and the developer tools under `tools/`) in editable form. None is listed here, so that a
+# new backend is a directory and nothing else.
 [project]
 name = "zxanner-workspace"
 version = "0"
 requires-python = ">=3.12"
-dependencies = [
-  "zxanner-cli",
-  "zxanner-core",
-  "zxanner-device",
-  "zxanner-escl",
-  "zxanner-service",
-]
 
 [dependency-groups]
 dev = [
@@ -31,12 +25,7 @@ package = false
 members = ["packages/*", "tools/fake-scanner"]
 
 [tool.uv.sources]
-zxanner-cli = { workspace = true }
-zxanner-core = { workspace = true }
-zxanner-device = { workspace = true }
-zxanner-escl = { workspace = true }
 zxanner-fake-scanner = { workspace = true }
-zxanner-service = { workspace = true }
 
 [tool.ruff]
 extend-exclude = ["*.md"]
@@ -57,14 +46,7 @@ ignore = [
 [tool.mypy]
 strict = true
 python_version = "3.12"
-packages = [
-  "fake_scanner",
-  "zxanner_cli",
-  "zxanner_core",
-  "zxanner_device",
-  "zxanner_escl",
-  "zxanner_service",
-]
+files = ["packages/*/zxanner_*", "tools/fake-scanner/fake_scanner", "tools/checks/structure.py"]
 
 [tool.pytest.ini_options]
 addopts = "--import-mode=importlib --strict-markers -q"

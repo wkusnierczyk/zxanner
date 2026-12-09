@@ -117,6 +117,15 @@ probed, no quirk, profile or measurement claims to describe it: synthetic fixtur
 - Two codes the design's list lacks: `multiple_regions_unsupported`, and typed delivery warnings for a
   wrong size, colour mode or format beside the wrong resolution.
 
+### D-015. Structural checks are one script, not import-linter
+
+*Date:* 2026-12-10. *Status:* provisional.
+
+The design names import-linter for the layering. `tools/checks/structure.py` does it instead, together
+with the vendor names, the dependency allowlists and the forbidden packages. It finds backends by their
+entry point, so a new backend is checked without being listed anywhere, which is what the zero-diff gate
+of phase 5 needs; import-linter would want each one named in its contracts.
+
 ## Open questions
 
 The design's [open questions](DESIGN.md#open-questions), what answers each, and the default in use

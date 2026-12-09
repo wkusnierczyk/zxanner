@@ -30,4 +30,4 @@ The effects are a closed list; a file naming any other does not load.
 | `{ drop_resolutions: [dpi], source }` | It declares these resolutions but does not deliver them. They are no longer offered. `source` is optional. |
 
 `evidence` is a path from the repository's root to the recording that shows the behaviour. CI fails on
-a quirk whose evidence does not exist (`make quirks`).
+a quirk whose evidence does not exist (`make structure`).
