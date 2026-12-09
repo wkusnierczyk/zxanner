@@ -51,6 +51,7 @@ ignore = [
   "RUF001",   # typographic characters in text are intended
   "RUF002",
   "RUF003",
+  "SIM117",   # nested `with` reads better when the inner one is the assertion
 ]
 
 [tool.mypy]
