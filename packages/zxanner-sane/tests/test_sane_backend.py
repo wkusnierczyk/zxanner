@@ -133,7 +133,7 @@ async def test_without_scanimage(sane: FakeSane) -> None:
 
 
 async def test_a_scanimage_that_hangs_is_stopped(sane: FakeSane) -> None:
-    hangs = ["sh", "-c", "exec sleep 60", "x"]
+    hangs = ["sh", "-c", "sleep 60; true", "x"]
     backend = SaneBackend(QuirkBook(), command=hangs, timeouts=Timeouts(ask=0.2))
     with pytest.raises(ScannerError) as caught:
         await backend.connect("x")
@@ -201,3 +201,28 @@ async def test_it_is_installed_as_a_plugin_and_can_be_probed(
         "options-feeder.txt",
     } <= written
     assert "jobs/flatbed-grey8-75-png.json" in written
+
+
+async def test_a_helper_that_outlives_scanimage_does_not_hold_anything_up(sane: FakeSane) -> None:
+    sane.change(helper=True, sheets=2)
+    backend = sane.backend(QuirkBook())
+    async with asyncio.timeout(25):  # the helper stays for 30 seconds
+        assert len(await scan(backend, sane.address, "feeder")) == 2
+        assert len(await scan(backend, sane.address, "flatbed")) == 1
+        sane.change(sheets=0)
+        error = await failure(backend, sane.address, "feeder")
+    assert error.code is ErrorCode.FEEDER_EMPTY
+
+
+async def test_cancelling_with_such_a_helper(sane: FakeSane) -> None:
+    sane.change(helper=True, sheets=50, page_delay=0.2)
+    backend = sane.backend(QuirkBook())
+    device = await backend.connect(sane.address)
+    caps = await backend.capabilities(device.id)
+    job = await backend.start(device.id, require(suggest(caps, source="feeder"), caps))
+    async with asyncio.timeout(10):
+        with pytest.raises(ScannerError) as caught:
+            async for _ in backend.pages(job):
+                await backend.cancel(job)
+    assert caught.value.code is ErrorCode.CANCELLED
+    assert sane.active_jobs() == 0

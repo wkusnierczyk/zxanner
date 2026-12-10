@@ -11,6 +11,7 @@ import json
 import os
 import re
 import signal
+import subprocess
 import sys
 import time
 from dataclasses import asdict, dataclass
@@ -40,6 +41,8 @@ class State:
     page_delay: float = 0
     #: As old versions do: exit with the feeder's status at the end of every batch.
     old_exit: bool = False
+    #: Leave a process behind that holds the output open, as drivers do that read in a helper of their own.
+    helper: bool = False
 
     @classmethod
     def load(cls, path: Path) -> State:
@@ -59,6 +62,8 @@ def fail(kind: str, where: str = "sane_start") -> NoReturn:
 def main(arguments: list[str]) -> None:
     path = Path(os.environ["FAKE_SCANIMAGE"])
     state = State.load(path)
+    if state.helper:
+        subprocess.Popen(["sleep", "30"], stdin=subprocess.DEVNULL)
     fixture = Path(state.fixture)
     if arguments[0] == "-f":
         listed = (fixture / "list.txt").read_text()
