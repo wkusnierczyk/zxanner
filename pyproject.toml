@@ -9,6 +9,7 @@ requires-python = ">=3.12"
 [dependency-groups]
 dev = [
   "zxanner-fake-scanner",
+  "zxanner-probe",
   "hypothesis>=6.100",
   "mypy>=1.11",
   "pytest>=8.3",
@@ -22,10 +23,11 @@ dev = [
 package = false
 
 [tool.uv.workspace]
-members = ["packages/*", "tools/fake-scanner"]
+members = ["packages/*", "tools/fake-scanner", "tools/probe"]
 
 [tool.uv.sources]
 zxanner-fake-scanner = { workspace = true }
+zxanner-probe = { workspace = true }
 
 [tool.ruff]
 extend-exclude = ["*.md"]
@@ -46,7 +48,7 @@ ignore = [
 [tool.mypy]
 strict = true
 python_version = "3.12"
-files = ["packages/*/zxanner_*", "tools/fake-scanner/fake_scanner", "tools/checks/structure.py", "tools/version.py"]
+files = ["packages/*/zxanner_*", "tools/fake-scanner/fake_scanner", "tools/probe/zxanner_probe", "tools/checks/structure.py", "tools/version.py"]
 
 [tool.pytest.ini_options]
 addopts = "--import-mode=importlib --strict-markers -q"

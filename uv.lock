@@ -13,6 +13,7 @@ members = [
     "zxanner-device",
     "zxanner-escl",
     "zxanner-fake-scanner",
+    "zxanner-probe",
     "zxanner-service",
     "zxanner-workspace",
 ]
@@ -1170,6 +1171,25 @@ requires-dist = [
 ]
 
 [[package]]
+name = "zxanner-probe"
+version = "0"
+source = { editable = "tools/probe" }
+dependencies = [
+    { name = "pillow" },
+    { name = "pyyaml" },
+    { name = "zxanner-device" },
+    { name = "zxanner-escl" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "pillow", specifier = ">=11" },
+    { name = "pyyaml", specifier = ">=6" },
+    { name = "zxanner-device", editable = "packages/zxanner-device" },
+    { name = "zxanner-escl", editable = "packages/zxanner-escl" },
+]
+
+[[package]]
 name = "zxanner-service"
 version = "0.1.0.dev0"
 source = { editable = "packages/zxanner-service" }
@@ -1199,6 +1219,7 @@ dev = [
     { name = "ruff" },
     { name = "types-pyyaml" },
     { name = "zxanner-fake-scanner" },
+    { name = "zxanner-probe" },
 ]
 
 [package.metadata]
@@ -1213,4 +1234,5 @@ dev = [
     { name = "ruff", specifier = ">=0.6" },
     { name = "types-pyyaml", specifier = ">=6" },
     { name = "zxanner-fake-scanner", editable = "tools/fake-scanner" },
+    { name = "zxanner-probe", editable = "tools/probe" },
 ]
