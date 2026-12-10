@@ -1087,7 +1087,7 @@ wheels = [
 
 [[package]]
 name = "zxanner-cli"
-version = "0.1.0.dev0"
+version = "0.1.0"
 source = { editable = "packages/zxanner-cli" }
 dependencies = [
     { name = "typer" },
@@ -1106,7 +1106,7 @@ requires-dist = [
 
 [[package]]
 name = "zxanner-core"
-version = "0.1.0.dev0"
+version = "0.1.0"
 source = { editable = "packages/zxanner-core" }
 dependencies = [
     { name = "zxanner-device" },
@@ -1117,7 +1117,7 @@ requires-dist = [{ name = "zxanner-device", editable = "packages/zxanner-device"
 
 [[package]]
 name = "zxanner-device"
-version = "0.1.0.dev0"
+version = "0.1.0"
 source = { editable = "packages/zxanner-device" }
 dependencies = [
     { name = "pydantic" },
@@ -1132,7 +1132,7 @@ requires-dist = [
 
 [[package]]
 name = "zxanner-escl"
-version = "0.1.0.dev0"
+version = "0.1.0"
 source = { editable = "packages/zxanner-escl" }
 dependencies = [
     { name = "httpx" },
@@ -1191,7 +1191,7 @@ requires-dist = [
 
 [[package]]
 name = "zxanner-service"
-version = "0.1.0.dev0"
+version = "0.1.0"
 source = { editable = "packages/zxanner-service" }
 dependencies = [
     { name = "zxanner-core" },

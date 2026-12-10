@@ -8,8 +8,11 @@ API. Every limit, option and default comes from the capabilities the device decl
 
 - [Design](docs/DESIGN.md)
 - [Decisions](docs/DECISIONS.md)
+- [Probing a scanner](docs/PROBING.md)
+- [Release notes](release-notes/)
 
-**Status:** in development, before its first release.
+**Status:** 0.1.0 scans from the command line. Processing and presets (0.2.0), the service (0.3.0) and the
+web UI (0.4.0) follow; see [Decisions](docs/DECISIONS.md), D-012. No real scanner has been verified yet.
 
 ## Use
 
