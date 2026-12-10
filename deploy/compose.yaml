@@ -1,0 +1,24 @@
+# docker compose -f deploy/compose.yaml up -d
+#
+# The host's own network, because scanners are found by multicast, which does not cross into a
+# container's. The service listens on this machine only, unless ZXANNER_HOST says otherwise; it asks for
+# no password, so open it only to a network you trust.
+services:
+  zxanner:
+    image: ghcr.io/wkusnierczyk/zxanner:${ZXANNER_VERSION:-latest}
+    network_mode: host
+    command: ["zx", "serve", "--host", "${ZXANNER_HOST:-127.0.0.1}", "--port", "${ZXANNER_PORT:-8420}"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:${ZXANNER_PORT:-8420}/api/health', timeout=4)"]
+      interval: 30s
+      timeout: 5s
+    volumes:
+      - ${ZXANNER_DATA_DIR:-zxanner-data}:/data
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+
+volumes:
+  zxanner-data:

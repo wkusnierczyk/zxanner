@@ -1,0 +1,9 @@
+version: 1
+description: Receipts and other small papers on the glass, cut out and cleaned.
+intent:
+  source: [flatbed]
+  color: grey
+  resolution: { target: 300, tolerance: [200, 600] }
+  format: lossless_preferred
+recipe: receipt@1
+output: { format: pdf, ocr: [pl, de, en] }
