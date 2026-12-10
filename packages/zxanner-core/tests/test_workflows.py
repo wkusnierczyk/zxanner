@@ -290,7 +290,7 @@ async def test_workflows_follow_the_capabilities(bench: Make) -> None:
     def offered(capabilities: Capabilities) -> set[str]:
         return {w.name for w in workflows(capabilities) if w.available}
 
-    glass = {"scan", "preview", "photo_split"}
+    glass = {"scan", "preview", "photo_split", "multi_pass"}
     assert offered((await bench()).capabilities) == glass | {"batch", "manual_duplex"}
     assert offered((await bench("duplex-adf")).capabilities) == {"batch", "duplex"}
     assert offered((await bench("flatbed-jpeg-only")).capabilities) == glass
