@@ -93,9 +93,9 @@ def stage[S: Stage](cls: type[S]) -> type[S]:
     return cls
 
 
-def unchanged(raster: Raster, code: str = "", **details: Any) -> Result:
+def unchanged(raster: Raster, code: str = "", /, **details: Any) -> Result:
     return Result(raster, Outcome.UNCHANGED, code, details)
 
 
-def passed_through(raster: Raster, code: str, **details: Any) -> Result:
+def passed_through(raster: Raster, code: str, /, **details: Any) -> Result:
     return Result(raster, Outcome.PASSED_THROUGH, code, details)
