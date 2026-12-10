@@ -1,6 +1,6 @@
 [project]
 name = "zxanner-service"
-version = "0.3.0.dev0"
+version = "0.3.0"
 description = "HTTP service for zxanner"
 requires-python = ">=3.12"
 # `zxanner-escl` is installed with the service but never imported: backends are found as plugins.

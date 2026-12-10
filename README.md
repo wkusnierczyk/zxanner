@@ -12,8 +12,8 @@ API. Every limit, option and default comes from the capabilities the device decl
 - [Probing a scanner](docs/PROBING.md)
 - [Release notes](release-notes/)
 
-**Status:** 0.2.0 scans, processes and exports from the command line. The service (0.3.0) and the web UI
-(0.4.0) follow; see [Decisions](docs/DECISIONS.md), D-012. No real scanner has been verified yet.
+**Status:** 0.3.0 scans, processes and exports from the command line and through an HTTP service. The web UI
+(0.4.0) follows; see [Decisions](docs/DECISIONS.md), D-012. No real scanner has been verified yet.
 
 ## Use
 
