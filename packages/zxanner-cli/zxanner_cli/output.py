@@ -9,9 +9,11 @@ from typing import Any
 
 import typer
 from pydantic import BaseModel
-from zxanner_device.backend import DeviceDescriptor, DeviceStatus
+from zxanner_core.preset import Preset, Resolved, Unresolvable
+from zxanner_core.records import Document
+from zxanner_core.stages import StageReport
+from zxanner_device.backend import DeviceDescriptor, DeviceStatus, ScanRequest
 from zxanner_device.capabilities import Capabilities, DiscreteResolutions, Resolution, Resolutions
-from zxanner_device.errors import ScannerError
 from zxanner_device.options import BoolOption, ChoiceOption, Option
 from zxanner_device.validate import Problem
 
@@ -20,6 +22,7 @@ class Exit(IntEnum):
     """Exit codes. 2 is the command line parser's, for a wrong option."""
 
     OK = 0
+    IMPOSSIBLE = 1
     REJECTED = 3
     DEVICE = 4
     INTERRUPTED = 130
@@ -89,8 +92,66 @@ def print_problems(problems: Iterable[Problem]) -> None:
             typer.echo(f"  {problem.field}: nearest supported: {nearest}", err=True)
 
 
-def print_error(error: ScannerError) -> None:
-    typer.secho(f"{error.code.value}: {error.detail}", fg="red", err=True)
+def print_error(code: str, detail: str) -> None:
+    typer.secho(f"{code}: {detail}", fg="red", err=True)
+
+
+class Refused(Exception):
+    """A preset that this device cannot do."""
+
+    def __init__(self, answer: Unresolvable) -> None:
+        super().__init__(answer.preset)
+        self.answer = answer
+
+
+def describe_request(request: ScanRequest) -> str:
+    bits = f" {request.bits}-bit" if request.bits else ""
+    return (
+        f"{request.source}, {request.color.value}{bits}, {request.resolution} dpi, {request.format}"
+    )
+
+
+def print_refusal(answer: Unresolvable) -> None:
+    message = f"{answer.code.value}: {answer.preset} cannot be done on this device"
+    typer.secho(message, fg="red", err=True)
+    for reason in answer.reasons:
+        typer.echo(f"  {reason}", err=True)
+    print_problems(answer.problems)
+    typer.echo(f"  closest: {describe_request(answer.closest)}", err=True)
+
+
+def print_resolved(answer: Resolved) -> None:
+    typer.echo(f"{answer.workflow}: {describe_request(answer.request)}")
+    for reason in answer.reasons:
+        typer.echo(f"  {reason}")
+
+
+def print_preset(preset: Preset) -> None:
+    intent, wish = preset.intent, preset.intent.resolution
+    recipe = preset.recipe if isinstance(preset.recipe, str) else "its own"
+    typer.echo(f"{preset.name}@{preset.version}: {preset.description}")
+    typer.echo(f"  from {', then '.join(intent.source)}; both sides: {intent.duplex}")
+    typer.echo(
+        f"  {intent.color.value}, {wish.target} dpi ({wish.tolerance[0]} to {wish.tolerance[1]})"
+    )
+    typer.echo(f"  format: {intent.format}; recipe: {recipe}; output: {preset.output.format}")
+
+
+def print_document(document: Document) -> None:
+    typer.echo(f"{document.id}  {document.name or '(no name)'}")
+    if document.duplex:
+        duplex = document.duplex
+        typer.echo(f"  waiting: {len(duplex.fronts)} front(s), {len(duplex.backs)} back(s)")
+    for number, page in enumerate(document.pages, 1):
+        notes = [f"turned {page.rotate}"] * bool(page.rotate) + ["looks blank"] * page.blank
+        typer.echo(f"  {number}. {page.page}{' (' + ', '.join(notes) + ')' if notes else ''}")
+
+
+def print_reports(reports: Iterable[StageReport]) -> None:
+    for report in reports:
+        code = f" ({report.code})" if report.code else ""
+        details = ", ".join(f"{k} {v}" for k, v in report.details.items())
+        typer.echo(f"  {report.stage}: {report.outcome.value}{code} {details}".rstrip(), err=True)
 
 
 def _plain(value: Any) -> str:

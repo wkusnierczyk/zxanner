@@ -4,38 +4,12 @@ import signal
 import subprocess
 import sys
 import time
-from collections.abc import Callable, Iterator
 from pathlib import Path
 
 import pytest
-from fake_scanner import FakeScanner, Faults, load_fixture
-from typer.testing import CliRunner
-from zxanner_cli.main import app
+from cli_bench import Fake, zx
+from fake_scanner import Faults
 from zxanner_device.imageinfo import read_info
-
-runner = CliRunner()
-Fake = Callable[..., FakeScanner]
-
-
-@pytest.fixture
-def fake() -> Iterator[Fake]:
-    running: list[FakeScanner] = []
-
-    def start(name: str = "flatbed-adf", **more: object) -> FakeScanner:
-        scanner = FakeScanner(load_fixture(f"synthetic/{name}"), **more)  # type: ignore[arg-type]
-        running.append(scanner.start())
-        return scanner
-
-    yield start
-    for scanner in running:
-        scanner.stop()
-
-
-def zx(*arguments: object) -> tuple[int, str, str]:
-    result = runner.invoke(app, [str(a) for a in arguments])
-    if result.exception and not isinstance(result.exception, SystemExit):
-        raise result.exception
-    return result.exit_code, result.stdout, result.stderr
 
 
 def test_version() -> None:
@@ -78,9 +52,8 @@ def test_a_batch_from_the_feeder(fake: Fake, tmp_path: Path) -> None:
     code, out, _ = zx("scan", fake().address, *arguments, "--out", tmp_path, "--json")
     result = json.loads(out)
     assert code == 0
-    assert [p["number"] for p in result["pages"]] == [1, 2, 3]
-    assert all(Path(p["file"]).suffix == ".jpg" for p in result["pages"])
-    assert result["error"] is None
+    assert len(result["document"]["pages"]) == 3
+    assert [Path(f).suffix for f in result["files"]] == [".jpg"] * 3
 
 
 def test_region_and_settings(fake: Fake, tmp_path: Path) -> None:
@@ -110,7 +83,7 @@ def test_a_jam_keeps_the_pages_and_fails(fake: Fake, tmp_path: Path) -> None:
     scanner = fake(faults=Faults(jam_after=2))
     code, out, err = zx("scan", scanner.address, "--source", "feeder", "--out", tmp_path, "--json")
     result = json.loads(out)
-    assert (code, result["error"]["code"], len(result["pages"])) == (4, "jam", 2)
+    assert (code, result["error"]["code"], len(result["jobs"][0]["pages"])) == (4, "jam", 2)
     assert "jam" in err
     assert len(list(tmp_path.iterdir())) == 2
 
@@ -118,6 +91,7 @@ def test_a_jam_keeps_the_pages_and_fails(fake: Fake, tmp_path: Path) -> None:
 def test_a_busy_device_and_a_device_that_is_not_there(fake: Fake, tmp_path: Path) -> None:
     code, _, err = zx("scan", fake(faults=Faults(busy=1)).address, "--out", tmp_path)
     assert (code, err.splitlines()[-1]) == (4, "busy: the device is busy")
+    assert list(tmp_path.iterdir()) == []
     assert zx("status", "nobody", "--timeout", 0.1)[0] == 4
 
 

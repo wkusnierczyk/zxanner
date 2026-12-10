@@ -56,6 +56,9 @@ class Runner:
         self._listener = listener
         self._running: dict[str, _Running] = {}
 
+    def listen(self, listener: Listener) -> None:
+        self._listener = listener
+
     def prepare(
         self,
         device: DeviceDescriptor,

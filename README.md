@@ -17,14 +17,32 @@ web UI (0.4.0) follow; see [Decisions](docs/DECISIONS.md), D-012. No real scanne
 ## Use
 
 ```sh
-uv run zx devices                                # scanners on the network
-uv run zx caps 192.168.1.20                      # everything one declares
-uv run zx scan 192.168.1.20 --source feeder --resolution 300 --out ~/Scans
+uv run zx devices                                         # scanners on the network
+uv run zx caps 192.168.1.20                               # everything one declares
+uv run zx scan 192.168.1.20 --preset contract --export ~/Documents
+uv run zx scan 192.168.1.20 --source flatbed --resolution 300 --name "Letter"
+uv run zx duplex 192.168.1.20                             # both sides, turning the stack if need be
+uv run zx split 192.168.1.20 --export ~/Pictures          # several photos on the glass
+uv run zx export <document> --format pdfa --ocr pl,de,en
 ```
 
-What is left out of `zx scan` is chosen from what the scanner declares. A request it does not support
-is refused with the nearest supported values. With no scanner at hand, run a fake one:
-`uv run fake-scanner synthetic/flatbed-adf`, then `uv run zx scan localhost:9095`.
+Scans are kept in `~/.local/share/zxanner` (`--data` or `$ZXANNER_DATA` to change it): every page exactly
+as the scanner delivered it, and documents that refer to pages. Processing never changes a page, so a
+document can be exported again with another recipe. Searchable output needs
+[Tesseract](https://tesseract-ocr.github.io) with its language data.
+
+What is left out of `zx scan` comes from the preset, or is chosen from what the scanner declares. A
+request it does not support is refused with the nearest supported values. With no scanner at hand, run a
+fake one: `uv run fake-scanner synthetic/flatbed-adf`, then `uv run zx scan localhost:9095`.
+
+`config.yaml` in the data directory can name destinations for exports and scanners to always look for:
+
+```yaml
+devices: [192.168.1.20]
+destinations:
+  archive: /mnt/archive/scans   # the first is the default
+  paperless: /srv/paperless/consume
+```
 
 ## Development
 
