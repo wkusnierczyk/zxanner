@@ -40,6 +40,9 @@ COLUMNS = (
     "warnings",
 )  # fmt: skip
 
+#: Seconds to wait for a device that stays busy after a job.
+BUSY_LIMIT = 30.0
+
 #: Faults that need a person, with what to ask and what the device should then say.
 BY_HAND = {
     "feeder_empty": ("Take all paper out of the feeder.", ErrorCode.FEEDER_EMPTY),
@@ -59,8 +62,6 @@ class Options:
     #: Asks a person to do something and waits; `None` when nobody is there.
     ask: Callable[[str], None] | None = None
     say: Callable[[str], None] = print
-    #: Seconds to wait for a device that stays busy after a job.
-    busy_limit: float = 30
 
 
 class Probe:
@@ -166,7 +167,7 @@ class Probe:
                     if error.code is not ErrorCode.BUSY:
                         raise
                     busy = True
-                    if time.perf_counter() - started > self.options.busy_limit:
+                    if time.perf_counter() - started > BUSY_LIMIT:
                         self._candidate(
                             "always_delete_job_after_last_page",
                             "delete-after-complete",

@@ -1,9 +1,9 @@
 [project]
 name = "zxanner-core"
-version = "0.1.0"
+version = "0.2.0.dev0"
 description = "Image pipeline, storage and presets for zxanner"
 requires-python = ">=3.12"
-dependencies = ["zxanner-device"]
+dependencies = ["pydantic>=2.9", "zxanner-device"]
 
 [build-system]
 requires = ["hatchling"]

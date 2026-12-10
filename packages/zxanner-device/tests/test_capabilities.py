@@ -131,6 +131,7 @@ def test_device_id_survives_a_firmware_update() -> None:
     two = one.model_copy(update={"firmware": "2", "address": "10.0.0.9"})
     assert one.id == two.id
     assert one.key == "acme/scan-1"
+    assert DeviceDescriptor.model_validate_json(one.model_dump_json()) == one
     assert one.id.startswith("escl-acme-scan-1-")
 
 
