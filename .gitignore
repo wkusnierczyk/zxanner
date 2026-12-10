@@ -14,6 +14,7 @@ dist/
 node_modules/
 /packages/zxanner-service/zxanner_service/web/
 test-results/
+/ui/e2e/pictures/
 playwright-report/
 
 # zxanner: a local data directory, never committed

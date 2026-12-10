@@ -6,13 +6,16 @@ import type {
   Problem,
   Resolved,
   ScanRequest,
+  StageReport,
   Unresolvable,
   Workflow,
 } from "../api/types";
 import { DevicePicker } from "../components/DevicePicker";
 import { DuplexGuide } from "../components/DuplexGuide";
 import { ErrorNotice } from "../components/ErrorNotice";
+import { Averaging, AveragingReport } from "../components/Averaging";
 import { JobCard } from "../components/JobCard";
+import { NumberInput } from "../components/NumberInput";
 import { PageStrip } from "../components/PageStrip";
 import { PhotoReview } from "../components/PhotoReview";
 import { PreviewCanvas } from "../components/PreviewCanvas";
@@ -95,8 +98,10 @@ function ScanForm({
   const [answer, setAnswer] = useState<Resolved | Unresolvable | null>(null);
   const [name, setName] = useState("");
   const [preview, setPreview] = useState<{ job: string; page: string | null } | null>(null);
-  /** The document of the last scan, and whether photos are still to be picked from it. */
-  const [result, setResult] = useState<{ id: string; photos: boolean } | null>(null);
+  /** The document of the last scan, and what is still to be done with it. */
+  const [result, setResult] = useState<Outcome | null>(null);
+  const [passes, setPasses] = useState(4);
+  const [deep, setDeep] = useState(false);
   const [shownJobs, setShownJobs] = useState<string[]>([]);
   const choosing = useAction();
   // Answers can overtake each other. Only the one to the last choice counts.
@@ -175,12 +180,15 @@ function ScanForm({
         workflow: workflow as "scan",
         name,
         ...(preset ? { preset } : {}),
+        ...(averaging ? { passes } : {}),
       });
       const { document } = accepted;
-      setResult(document ? { id: document.id, photos: workflow === "photo_split" } : null);
+      const step = averaging ? "average" : workflow === "photo_split" ? "photos" : null;
+      setResult(document ? { id: document.id, step, deep } : null);
       setShownJobs(accepted.jobs.map((job) => job.id));
     });
 
+  const averaging = workflow === "multi_pass";
   const unresolved = answer && "closest" in answer ? answer : null;
   return (
     <>
@@ -249,6 +257,27 @@ function ScanForm({
             onChange={setRequest}
           />
         ) : null}
+        {averaging ? (
+          <div className="stack tight">
+            <label className="field">
+              How many scans
+              <NumberInput
+                min="2"
+                max="16"
+                value={passes}
+                onChange={(n) => setPasses(Math.min(Math.max(Math.round(n), 2), 16))}
+              />
+            </label>
+            <label className="row tight small">
+              <input type="checkbox" checked={deep} onChange={(e) => setDeep(e.target.checked)} />
+              Keep the finer levels, in 16 bits
+            </label>
+            <p className="small soft">
+              Four scans halve the noise, sixteen quarter it. Nothing may move on the glass
+              meanwhile.
+            </p>
+          </div>
+        ) : null}
         <label className="field">
           Name of the document
           <input value={name} onChange={(e) => setName(e.target.value)} maxLength={200} />
@@ -281,10 +310,10 @@ function ScanForm({
             key={result.id}
             id={result.id}
             done={tracked.every(({ job }) => hasEnded(job.state))}
-            photos={result.photos}
+            outcome={result}
             device={device}
             onStarted={setShownJobs}
-            onReplaced={(id) => setResult({ id, photos: false })}
+            onReplaced={(id) => setResult({ id, step: null, deep: false })}
           />
         ) : null}
         {source && request && !source.multi_page ? (
@@ -305,18 +334,24 @@ function ScanForm({
   );
 }
 
+/** `step` is what is left to do with the scans once they are there. */
+type Outcome = { id: string; step: "photos" | "average" | null; deep: boolean };
+
+/** Stands for a report that could not be had, when the scans have been averaged all the same. */
+const UNKNOWN: StageReport = { stage: "average", outcome: "applied", code: "", details: {} };
+
 /** The document that a scan goes into, growing as pages arrive, with the steps its workflow still has. */
 function Result({
   id,
   done,
-  photos,
+  outcome,
   device,
   onStarted,
   onReplaced,
 }: {
   id: string;
   done: boolean;
-  photos: boolean;
+  outcome: Outcome;
   device: string;
   onStarted: (jobs: string[]) => void;
   onReplaced: (document: string) => void;
@@ -324,6 +359,7 @@ function Result({
   const { news, jobs } = useJobs();
   const document = useLoaded(id, () => api.document(id));
   const { reload } = document;
+  const [report, setReport] = useState<StageReport | null>(null);
   useEffect(() => {
     if (news) reload();
   }, [news, reload]);
@@ -344,7 +380,23 @@ function Result({
     );
   }
   if (!first) return null;
-  if (photos && done) {
+  const allArrived = jobs.filter(({ job }) => job.document === id);
+  if (outcome.step === "average" && !report) {
+    if (!done || !allArrived.every(({ job }) => job.state === "completed")) {
+      return <p className="soft">{count(pages.length, "scan")} so far…</p>;
+    }
+    return (
+      <Averaging
+        document={document.data}
+        deep={outcome.deep}
+        onCombined={(made, found) => {
+          document.set(made);
+          setReport(found ?? UNKNOWN);
+        }}
+      />
+    );
+  }
+  if (outcome.step === "photos" && done) {
     return (
       <PhotoReview
         page={first.page}
@@ -368,6 +420,7 @@ function Result({
           </a>
         ) : null}
       </div>
+      {report && report !== UNKNOWN ? <AveragingReport report={report} /> : null}
       <PageStrip document={document.data} onChange={document.set} />
     </section>
   );

@@ -13,6 +13,7 @@ type Parameter = {
   maximum?: number;
   exclusiveMinimum?: number;
   exclusiveMaximum?: number;
+  items?: { type?: string };
 };
 
 export function parametersOf(info: StageInfo): [string, Parameter][] {
@@ -221,6 +222,10 @@ function ParameterInput({
         onChange={onChange}
       />
     );
+  }
+  if (parameter.items?.type === "string" && Array.isArray(value)) {
+    // Names of pages, such as the scans that are averaged: put there by what made the recipe.
+    return <output id={id}>{value.length}</output>;
   }
   return <ListInput id={id} value={value} onChange={onChange} />;
 }

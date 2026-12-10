@@ -2,7 +2,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { FLATBED, expect, test } from "./bench";
 
-const VIEWS = ["scan", "documents", "presets", "log"];
+const VIEWS = ["scan", "documents", "presets", "colours", "log"];
 
 test.beforeEach(async ({ page, bench }) => {
   await bench.use(FLATBED);

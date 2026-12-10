@@ -1,6 +1,7 @@
 /** The only way the UI reaches the service: its public API, the same as any other client's. */
 import type {
   Capabilities,
+  Corners,
   Device,
   DeviceList,
   DeviceStatus,
@@ -15,6 +16,7 @@ import type {
   Photo,
   Preset,
   PresetInfo,
+  ProfileReport,
   Recipe,
   Resolved,
   ScanRequest,
@@ -130,6 +132,17 @@ export const api = {
   split: (page: string, name: string, photos: Photo[]) =>
     call<Document>("POST", `/pages/${at(page)}/split`, { name, photos }),
 
+  findTarget: (page: string, reference: string, corners: Corners | null) =>
+    call<{ corners: Corners; likeness: number }>("POST", `/pages/${at(page)}/target`, {
+      reference,
+      corners,
+    }),
+  makeProfile: (page: string, reference: string, corners: Corners) =>
+    call<ProfileReport>("POST", `/pages/${at(page)}/profile`, { reference, corners }),
+  profiles: (device: string) => call<ProfileReport[]>("GET", `/devices/${at(device)}/profiles`),
+  deleteProfile: (device: string, source: string) =>
+    call<undefined>("DELETE", `/devices/${at(device)}/profiles/${at(source)}`),
+
   documents: () => call<Document[]>("GET", "/documents"),
   document: (id: string) => call<Document>("GET", `/documents/${at(id)}`),
   changeDocument: (id: string, change: DocumentChange) =>
@@ -138,6 +151,8 @@ export const api = {
   turnOver: (id: string) => call<Document>("POST", `/documents/${at(id)}/turn-over`),
   finishDuplex: (id: string, order: "interleave" | "as_scanned") =>
     call<Document>("POST", `/documents/${at(id)}/finish-duplex`, { order }),
+  combine: (id: string, deep: boolean) =>
+    call<Document>("POST", `/documents/${at(id)}/combine`, { deep }),
   export: (id: string, settings: Partial<OutputSettings>, destination: string | null) =>
     call<Exported>("POST", `/documents/${at(id)}/export`, { settings, destination }),
   destinations: () => call<string[]>("GET", "/destinations"),

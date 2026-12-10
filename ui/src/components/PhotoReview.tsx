@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { api, renderUrl } from "../api/client";
-import type { PageRecord, Photo } from "../api/types";
+import type { Photo } from "../api/types";
 import { useAction, useLoaded } from "../lib/hooks";
+import { sizeOf } from "../lib/pages";
 import { count } from "../lib/text";
 import { ErrorNotice } from "./ErrorNotice";
 
@@ -69,16 +70,6 @@ export function PhotoReview({
 }
 
 type Size = { width: number; height: number };
-
-/** The page's size in mm, from its pixels: photos are measured in mm. */
-function sizeOf(record: PageRecord): Size {
-  const { resolution, regions } = record.request;
-  const [region] = regions;
-  return {
-    width: record.width ? (record.width / resolution.x) * 25.4 : (region?.width ?? 210),
-    height: record.height ? (record.height / resolution.y) * 25.4 : (region?.height ?? 297),
-  };
-}
 
 export function outline(photo: Photo, size: Size) {
   return {
