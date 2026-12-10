@@ -104,7 +104,8 @@ describe("scanning", () => {
         problems: [],
       },
     });
-    await userEvent.selectOptions(await screen.findByLabelText("For"), "Contract");
+    await screen.findByRole("option", { name: "Contract" });
+    await userEvent.selectOptions(screen.getByLabelText("For"), "Contract");
     expect(await screen.findByText("No feeder")).toBeTruthy();
     await userEvent.click(
       screen.getByRole("button", { name: /^Use the closest: Flatbed, colour/ }),
