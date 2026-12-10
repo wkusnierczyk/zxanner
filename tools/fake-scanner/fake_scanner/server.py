@@ -18,7 +18,7 @@ from lxml import etree
 from PIL import Image
 
 from fake_scanner.fixtures import Fixture, Recording
-from fake_scanner.paper import Sheet, SheetMaker, encode, numbered, scan
+from fake_scanner.paper import Sheet, SheetMaker, encode, numbered, photo_sheet, scan, text_sheet
 
 SCAN = "http://schemas.hp.com/imaging/escl/2011/05/03"
 PWG = "http://www.pwg.org/schemas/2010/12/sm"
@@ -215,6 +215,11 @@ class FakeScanner:
                 self.clear_jam()
             if "load" in change:
                 self.load(int(change["load"]))
+            if "glass" in change:
+                sheets = {"text": text_sheet("On the glass"), "photos": photo_sheet()}
+                if change["glass"] not in sheets:
+                    raise _Refused(400, f"nothing called {change['glass']!r} to put on the glass")
+                self.place(sheets[change["glass"]])
         if "sleep" in change:
             threading.Thread(target=self.sleep, args=(float(change["sleep"]),)).start()
 

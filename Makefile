@@ -1,4 +1,4 @@
-.PHONY: setup check lint fmt types structure test version openapi ui check-ui bench hooks
+.PHONY: setup check lint fmt types structure test version openapi ui check-ui e2e bench hooks
 
 setup: ## install the workspace and the git hooks
 	uv sync --all-packages
@@ -42,6 +42,9 @@ ui: ui/node_modules ## build the web UI into the service's package
 
 check-ui: ui/node_modules ## what CI runs on the UI
 	cd ui && npm run lint && npm run types && npm test
+
+e2e: ui ## the UI and the service together, in a browser, against fake scanners
+	cd ui && npx playwright install chromium && npm run e2e
 
 bench: ## measure the pipeline on the reference set, and write bench/results/
 	uv run python -m bench.measure --check

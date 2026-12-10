@@ -54,6 +54,7 @@ make setup   # install the workspace and the git hooks
 make check   # lint, types and tests: what CI runs
 make fmt     # fix formatting
 make ui      # build the web UI into the service; needs Node 22
+make e2e     # the UI and the service together, in a browser, against fake scanners
 ```
 
 | Package | What it is |

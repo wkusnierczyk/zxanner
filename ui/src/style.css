@@ -359,6 +359,7 @@ summary {
   width: auto;
 }
 .glass > p {
+  color: inherit; /* the glass is light in the dark as well */
   position: absolute;
   inset: 0;
   display: grid;
