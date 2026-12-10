@@ -256,6 +256,9 @@ function Editor({
               before={renderUrl(page.page, { longest: PROXY, rotate: page.rotate })}
               after={trial.image}
             />
+            <a className="small" href={`#/colours/${page.page}`}>
+              Use as a colour target
+            </a>
           </section>
         </div>
       ) : (

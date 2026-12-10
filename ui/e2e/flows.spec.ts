@@ -1,4 +1,5 @@
 /** The flows of the design's Phase 4 gate, without the command line. */
+import { readFile } from "node:fs/promises";
 import { DUPLEX, FLATBED, expect, test } from "./bench";
 
 test("preview, region, scan, review and export", async ({ page, bench }) => {
@@ -139,4 +140,76 @@ test("reloading the page does not", async ({ page, bench }) => {
     pages: string[];
   }[];
   expect([job?.state, job?.pages.length]).toEqual(["completed", 8]);
+});
+
+/** A picture that the server has drawn, to lay on the glass. */
+async function picture(name: string, dpi: number) {
+  const data = await readFile(new URL(`pictures/${name}.png`, import.meta.url));
+  return { picture: { png: data.toString("base64"), dpi } };
+}
+
+test("several scans are averaged into one page", async ({ page, bench }) => {
+  await bench.hands(FLATBED, { glass: "photos" });
+  await bench.use(FLATBED);
+  await bench.how(/averaged/);
+  await bench.form.getByLabel("Resolution").selectOption("150x150");
+  await bench.form.getByLabel("How many scans").fill("3");
+  await bench.scan("Quiet");
+  await expect(page.getByText("3 scans averaged.")).toBeVisible();
+  await expect(bench.pages).toHaveCount(1);
+  await page.getByRole("link", { name: "Edit and export" }).click();
+  await expect(
+    page.getByRole("region", { name: "Recipe" }).getByText("Average", { exact: true }),
+  ).toBeVisible();
+});
+
+test("a colour target makes a profile, which corrects the colours", async ({ page, bench }) => {
+  await bench.hands(FLATBED, await picture("target", 150));
+  await bench.use(FLATBED);
+  await bench.form.getByLabel("Resolution").selectOption("150x150");
+  await bench.scan("Target");
+  await page.getByRole("link", { name: "Edit and export" }).click();
+  await page.getByRole("link", { name: "Use as a colour target" }).click();
+  await page
+    .getByLabel("The file that came with the target")
+    .setInputFiles(new URL("pictures/reference.txt", import.meta.url).pathname);
+  await expect(page.getByText(/Likeness 9\d %/)).toBeVisible();
+  const corner = page.getByRole("button", { name: "Corner at L22" });
+  await corner.press("ArrowLeft");
+  await page.getByRole("button", { name: /^Make the profile/ }).click();
+  await expect(page.getByText("Done.")).toBeVisible();
+  const mine = page.getByRole("region", { name: "Profiles of this scanner" });
+  const [before, after] = await Promise.all(
+    ["Without it", "With it"].map(async (term) =>
+      Number(await mine.locator("dl div", { hasText: term }).locator("dd").innerText()),
+    ),
+  );
+  expect(before).toBeGreaterThan(4);
+  expect(after).toBeLessThan(1.5);
+
+  await page.goBack();
+  const recipe = page.getByRole("region", { name: "Recipe" });
+  await recipe.getByRole("combobox").first().selectOption("photo-color@1");
+  await expect(recipe.getByText("Applied")).toHaveCount(2);
+  await page.getByRole("link", { name: "Colours" }).click();
+  await mine.getByRole("button", { name: "Remove" }).click();
+  await expect(mine.getByText("No profile yet.", { exact: false })).toBeVisible();
+});
+
+test("the dots of a printed picture are taken out", async ({ page, bench }) => {
+  await bench.hands(FLATBED, await picture("printed", 600));
+  await bench.use(FLATBED);
+  await bench.form.getByLabel("Resolution").selectOption("600x600");
+  await page.getByRole("button", { name: "Preview" }).click();
+  await expect(page.getByAltText("What lies on the glass")).toBeVisible();
+  const box = await page.getByTestId("glass").boundingBox();
+  if (!box) throw new Error("the glass is not shown");
+  await page.mouse.move(box.x + 1, box.y + 1);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width * 0.23, box.y + box.height * 0.165, { steps: 5 });
+  await page.mouse.up();
+  await bench.scan("Print");
+  await page.getByRole("link", { name: "Edit and export" }).click();
+  await page.getByLabel("Add a stage").selectOption("descreen");
+  await expect(page.getByText(/Applied \(lpi 13\d/)).toBeVisible();
 });

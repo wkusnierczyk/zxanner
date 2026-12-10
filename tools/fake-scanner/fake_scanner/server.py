@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import base64
 import contextlib
+import io
 import json
 import sys
 import threading
@@ -215,6 +217,10 @@ class FakeScanner:
                 self.clear_jam()
             if "load" in change:
                 self.load(int(change["load"]))
+            if "picture" in change:
+                data = base64.b64decode(change["picture"]["png"])
+                with Image.open(io.BytesIO(data)) as picture:
+                    self.place(Sheet.from_image(picture, int(change["picture"]["dpi"])))
             if "glass" in change:
                 sheets = {"text": text_sheet("On the glass"), "photos": photo_sheet()}
                 if change["glass"] not in sheets:

@@ -4,6 +4,7 @@ import { ErrorBoundary } from "./components/ErrorBoundary";
 import { ErrorNotice } from "./components/ErrorNotice";
 import { useLoaded, useRoute } from "./lib/hooks";
 import { JobsProvider } from "./lib/jobs";
+import { ColoursView } from "./views/ColoursView";
 import { DocumentsView } from "./views/DocumentsView";
 import { LogView } from "./views/LogView";
 import { PresetsView } from "./views/PresetsView";
@@ -15,6 +16,7 @@ const VIEWS: [View, ...View[]] = [
   { path: "scan", title: "Scan", view: ScanView },
   { path: "documents", title: "Documents", view: DocumentsView },
   { path: "presets", title: "Presets", view: PresetsView },
+  { path: "colours", title: "Colours", view: ColoursView },
   { path: "log", title: "Log", view: LogView },
 ];
 

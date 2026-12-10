@@ -1,4 +1,5 @@
 /** Takes the pictures in `docs/GUIDE.md`: `GUIDE=1 npm run e2e -- guide`. */
+import { readFile } from "node:fs/promises";
 import { FLATBED, expect, test } from "./bench";
 
 test.skip(!process.env.GUIDE, "only when the guide's pictures are wanted");
@@ -40,4 +41,24 @@ test("pictures for the guide", async ({ page, bench }) => {
   await page.getByRole("button", { name: /^Contract/ }).click();
   await page.waitForLoadState("networkidle");
   await picture("presets");
+
+  const target = await readFile(new URL("pictures/target.png", import.meta.url));
+  await bench.hands(FLATBED, { picture: { png: target.toString("base64"), dpi: 150 } });
+  await bench.use(FLATBED);
+  await bench.how("Single page");
+  await bench.form.getByLabel("Resolution").selectOption("150x150");
+  await bench.scan("Target");
+  await expect(bench.pages).toHaveCount(1);
+  await page.getByRole("link", { name: "Edit and export" }).click();
+  await page.getByRole("link", { name: "Use as a colour target" }).click();
+  await page
+    .getByLabel("The file that came with the target")
+    .setInputFiles(new URL("pictures/reference.txt", import.meta.url).pathname);
+  await page.getByRole("button", { name: /^Make the profile/ }).click();
+  await expect(page.getByText("Done.")).toBeVisible();
+  await page.getByRole("button", { name: "Corner at A1" }).scrollIntoViewIfNeeded();
+  await page.evaluate(() => scrollTo(0, 0));
+  await page.setViewportSize({ width: 1200, height: 1150 });
+  await page.waitForLoadState("networkidle");
+  await picture("colours");
 });
