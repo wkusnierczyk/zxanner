@@ -1,0 +1,8 @@
+name: document-clean
+version: 1
+description: A straight page on white paper, colours kept.
+stages:
+  - stage: auto_orient
+  - stage: deskew
+  - stage: whiten
+  - stage: blank_page

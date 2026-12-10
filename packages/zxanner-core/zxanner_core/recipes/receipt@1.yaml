@@ -1,0 +1,9 @@
+name: receipt
+version: 1
+description: A small original on a large glass, cut out and cleaned.
+stages:
+  - stage: auto_crop
+    margin: 3
+  - stage: auto_orient
+  - stage: deskew
+  - stage: whiten

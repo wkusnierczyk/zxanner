@@ -1,0 +1,5 @@
+# A sheet-fed document scanner as SANE shows one: front, back or both sides, a list of resolutions, halftone
+# beside the plain modes, its own names for things. Made up; no real device.
+protocol: sane
+provenance: synthetic
+faults: [busy, feeder_empty, jam, cover_open, cancel, abort]

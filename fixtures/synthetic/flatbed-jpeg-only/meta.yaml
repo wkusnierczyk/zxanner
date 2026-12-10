@@ -1,0 +1,4 @@
+# As little as a scanner can do: a flatbed, colour, JPEG. It takes several regions in one job.
+protocol: escl
+provenance: synthetic
+faults: [busy, asleep, cancel, abort, wrong_resolution]

@@ -1,0 +1,28 @@
+
+All options specific to device `sheetfed:Synthetic Duplex:00042':
+  Standard:
+    --source ADF Front|ADF Back|ADF Duplex [ADF Back]
+        Selects the scan source (such as a document-feeder).
+    --mode Lineart|Halftone|Gray|Color [Lineart]
+        Selects the scan mode (e.g., lineart, monochrome, or color).
+    --resolution 150|200|300dpi [200]
+        Sets the resolution of the scanned image.
+  Geometry:
+    --page-width 0..221.121mm (in steps of 0.0211639) [215.872]
+        Specifies the width of the media.  Required for automatic centering of
+        sheet-fed scans.
+    -l 0..215.872mm (in steps of 0.0211639) [0]
+        Top-left x position of scan area.
+    -t 0..355.6mm (in steps of 0.0211639) [0]
+        Top-left y position of scan area.
+    -x 25.4..215.872mm (in steps of 0.0211639) [215.872]
+        Width of scan-area.
+    -y 25.4..355.6mm (in steps of 0.0211639) [297]
+        Height of scan-area.
+  Advanced:
+    --ald[=(yes|no)] [no] [advanced]
+        Scanner detects paper lower edge. May confuse some frontends.
+    --df-action Default|Continue|Stop [Default] [advanced]
+        Action following double feed error
+    --sleeptimer 0..60 (in steps of 1) [0] [advanced]
+        Time in minutes until the internal power supply switches to sleep mode

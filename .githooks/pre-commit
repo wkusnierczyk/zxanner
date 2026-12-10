@@ -1,0 +1,11 @@
+#!/bin/sh
+# Refuses a commit on `main` or a `dev-*` integration branch: those move only through merged pull
+# requests.
+branch=$(git symbolic-ref --quiet --short HEAD) || exit 0   # detached HEAD: allowed
+case "$branch" in
+  main|dev-*)
+    printf >&2 '\nRefusing to commit on "%s" in %s.\n' "$branch" "$(git rev-parse --show-toplevel)"
+    printf >&2 'main and dev-* move only through merged pull requests: move to an issue branch.\n\n'
+    exit 1 ;;
+esac
+exit 0
