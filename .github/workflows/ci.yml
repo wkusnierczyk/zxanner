@@ -41,6 +41,21 @@ jobs:
       - name: Packages build
         run: for package in packages/*/; do uv build --wheel --out-dir /tmp/dist "$package"; done
 
+  bench:
+    name: bench
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: true
+      - name: Tesseract
+        run: sudo apt-get update -q && sudo apt-get install -qy tesseract-ocr tesseract-ocr-pol tesseract-ocr-deu
+      - run: uv sync --locked --all-packages
+      - name: Measure, and compare with the bounds
+        run: uv run python -m bench.measure --check --out results
+
   pdfa:
     name: pdfa
     runs-on: ubuntu-latest

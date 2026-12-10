@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 from pages import DPI, raster, skewed, text_page
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFont
 from pydantic import ValidationError
 from zxanner_core import tesseract
 from zxanner_core.raster import Raster, encode_png
@@ -211,6 +211,9 @@ def test_blank_pages_are_flagged_and_kept() -> None:
     one_line = run("blank_page", raster(text_page(lines=1)))
     assert one_line.code == ""
     assert ink(raster(text_page())) > ink(raster(text_page(lines=1))) > 0.03
+    number = text_page(lines=0)
+    ImageDraw.Draw(number).text((620, 1650), "7", (25, 25, 30), ImageFont.load_default(23))
+    assert run("blank_page", raster(number)).code == ""  # a page number is something
 
 
 # All of them

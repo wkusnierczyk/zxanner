@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import ClassVar, Literal
+from typing import ClassVar, Final, Literal
 
 import cv2
 import numpy as np
@@ -108,8 +108,15 @@ class Despeckle(Stage):
         return Result(result, details={"removed": removed})
 
 
+#: Marks up to this size are dust. The smallest print has letters of 1.2 mm and more.
+DUST_MM: Final = 0.8
+
+
 def ink(raster: Raster) -> float:
-    """The share of the page covered by marks, in percent. Paper tint, shadows and dust do not count."""
+    """The share of the page covered by marks, in percent. Paper tint, shadows and dust do not count.
+
+    A hair on the glass does: rather keep an empty page than call a written one blank.
+    """
     small = raster.scaled(1200)
     grey = small.grey()
     edge = max(round(small.px(4)), 1)  # the scanner's edge and the paper's
@@ -120,7 +127,7 @@ def ink(raster: Raster) -> float:
     marks = (cv2.subtract(paper, grey) > 25).astype(np.uint8)
     count, _, stats, _ = cv2.connectedComponentsWithStats(marks)
     extent = np.maximum(stats[1:count, cv2.CC_STAT_WIDTH], stats[1:count, cv2.CC_STAT_HEIGHT])
-    areas = stats[1:count, cv2.CC_STAT_AREA][extent > small.px(0.4)]
+    areas = stats[1:count, cv2.CC_STAT_AREA][extent > small.px(DUST_MM)]
     return float(areas.sum()) / grey.size * 100
 
 
@@ -128,10 +135,11 @@ def ink(raster: Raster) -> float:
 class BlankPage(Stage):
     """Flag a page with nothing on it. It is never removed."""
 
+    version: ClassVar[int] = 2
     group: ClassVar[str] = "pages"
     stage: Literal["blank_page"] = "blank_page"
     threshold: float = Field(
-        default=0.03,
+        default=0.003,
         ge=0,
         le=100,
         description="Less ink than this is blank, in percent of the page",
