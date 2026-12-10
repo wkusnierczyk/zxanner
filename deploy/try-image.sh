@@ -23,6 +23,7 @@ for _ in $(seq 60); do
 done
 [ "$state" = healthy ] || { docker logs zxanner-try; echo "never healthy"; exit 1; }
 
+curl -fsS http://127.0.0.1:8420/ | grep -q "<title>zxanner</title>"
 [ "$(docker exec zxanner-try id -u)" != 0 ] || { echo "it runs as root"; exit 1; }
 out=$(mktemp -d)
 ZXANNER_API=http://127.0.0.1:8420 "$here/.venv/bin/zx" scan localhost:9095 \

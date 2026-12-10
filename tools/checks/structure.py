@@ -106,6 +106,8 @@ def check_vendors(root: Path) -> Iterator[str]:
             inside = path.relative_to(root / folder)
             if path.suffix not in SOURCE_SUFFIXES or _is_test(inside):
                 continue
+            if path.is_relative_to(root / BUILT):
+                continue
             for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
                 if found := pattern.search(line):
                     yield f"{path.relative_to(root)}:{number}: names a vendor: {found[0]!r}"
@@ -113,6 +115,10 @@ def check_vendors(root: Path) -> Iterator[str]:
 
 def _is_test(path: Path) -> bool:
     return "tests" in path.parts or "node_modules" in path.parts or ".test." in path.name
+
+
+#: What the UI is built into: other people's code, minified. Its source, `ui/src`, is checked.
+BUILT = Path("packages/zxanner-service/zxanner_service/web")
 
 
 def check_dependencies(root: Path) -> Iterator[str]:

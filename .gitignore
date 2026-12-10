@@ -12,6 +12,9 @@ dist/
 
 # Node
 node_modules/
+/packages/zxanner-service/zxanner_service/web/
+test-results/
+playwright-report/
 
 # zxanner: a local data directory, never committed
 /data/

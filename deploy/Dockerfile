@@ -1,12 +1,20 @@
 # The service with everything it needs. Built from the repository's root:
 #   docker build -f deploy/Dockerfile -t zxanner .
 
+FROM node:22-slim AS ui
+WORKDIR /src/ui
+COPY ui/package.json ui/package-lock.json ./
+RUN npm ci --no-audit --no-fund
+COPY ui ./
+RUN npm run build
+
 FROM python:3.12-slim-trixie AS build
 COPY --from=ghcr.io/astral-sh/uv:0.13.13 /uv /usr/local/bin/uv
 ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=never \
     UV_PROJECT_ENVIRONMENT=/opt/zxanner
 WORKDIR /src
 COPY . .
+COPY --from=ui /src/packages/zxanner-service/zxanner_service/web packages/zxanner-service/zxanner_service/web
 # The command, the service and the backends, as locked; none of the developer's tools.
 RUN uv sync --locked --no-dev --no-editable --package zxanner-cli
 

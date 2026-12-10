@@ -3,7 +3,7 @@ name: Image
 # Builds the container image and tries it, without publishing: that is `release.yml`'s business.
 on:
   pull_request:
-    paths: ["deploy/**", ".dockerignore", "uv.lock", ".github/workflows/image.yml"]
+    paths: ["deploy/**", ".dockerignore", "uv.lock", "ui/package-lock.json", ".github/workflows/image.yml"]
   push:
     branches: [main, "dev-*"]
 
