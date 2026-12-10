@@ -37,4 +37,4 @@ jobs:
       - name: Tests
         run: make test
       - name: Packages build
-        run: uv build --all-packages --wheel --out-dir /tmp/dist
+        run: for package in packages/*/; do uv build --wheel --out-dir /tmp/dist "$package"; done
