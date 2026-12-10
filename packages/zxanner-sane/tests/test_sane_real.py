@@ -44,6 +44,7 @@ class Real:
 async def real(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> AsyncIterator[Real]:
     (tmp_path / "dll.conf").write_text("test\n")
     monkeypatch.setenv("SANE_CONFIG_DIR", str(tmp_path))
+    monkeypatch.delenv("ZXANNER_SCANIMAGE")  # see the conftest at the root
     backend = SaneBackend(QuirkBook())
     found = await backend.discover(1)
     yield Real(backend, next(d for d in found if d.address.startswith("test:")))

@@ -32,8 +32,8 @@ jobs:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           enable-cache: true
-      - name: Tesseract, for the tests of OCR and orientation
-        run: sudo apt-get update -q && sudo apt-get install -qy tesseract-ocr tesseract-ocr-pol tesseract-ocr-deu
+      - name: Tesseract and SANE, for the tests that use the real ones
+        run: sudo apt-get update -q && sudo apt-get install -qy tesseract-ocr tesseract-ocr-pol tesseract-ocr-deu sane-utils
       - name: Install, from the lockfile as committed
         run: uv sync --locked --all-packages
       - name: Lint
