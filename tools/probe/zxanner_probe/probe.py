@@ -5,7 +5,9 @@ from __future__ import annotations
 import asyncio
 import csv
 import io
+import ipaddress
 import json
+import math
 import time
 from collections.abc import Callable, Iterable
 from contextlib import aclosing
@@ -13,6 +15,7 @@ from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 import yaml
 from PIL import Image, ImageStat
@@ -54,6 +57,9 @@ BY_HAND = {
 class Options:
     only: dict[str, str] = field(default_factory=dict)
     limit: int | None = None
+    #: Sheets each scan takes from a feeder; 0 for as many as there are. Left out, a configuration takes
+    #: one, and a soak run, which is there to see jobs end by themselves, all.
+    sheets: int | None = None
     strip: bool = False
     patch: Region | None = None
     keep: Path | None = None
@@ -77,7 +83,8 @@ class Probe:
         self.recorder, self.backend, self.device = recorder, backend, device
         self.capabilities, self.root, self.options = capabilities, root, options
         self.key = options.key or device.key
-        self.scrubber = Scrubber([device.serial, device.uuid])
+        self.scrubber = Scrubber([device.serial, device.uuid, *_host(device.address)])
+        self.patience = BUSY_LIMIT
         self.fixtures = root / "fixtures" / self.key
         self.rows: list[dict[str, Any]] = []
         self.candidates: list[dict[str, Any]] = []
@@ -99,8 +106,15 @@ class Probe:
         return chosen[: self.options.limit]
 
     async def run(self) -> None:
-        say = self.options.say
         self._write_documents()
+        try:
+            await self._steps()
+        finally:
+            # Also after Ctrl-C or a fault: what has been measured took paper and time.
+            self._write_summary()
+
+    async def _steps(self) -> None:
+        say = self.options.say
         plan = self.plan()
         for number, request in enumerate(plan, 1):
             say(f"[{number}/{len(plan)}] {name(request)}")
@@ -112,7 +126,6 @@ class Probe:
         if self.options.ask:
             for fault, (instruction, expected) in BY_HAND.items():
                 await self._by_hand(fault, instruction, expected)
-        self._write_summary()
 
     # The steps
 
@@ -125,7 +138,8 @@ class Probe:
         outcome = "completed"
         while True:
             try:
-                job = await self.backend.start(self.device.id, validated)
+                job, _ = await self.start(validated)
+                started = time.perf_counter()
                 async with aclosing(self.backend.pages(job)) as arriving:
                     async for page in arriving:
                         seconds = round(time.perf_counter() - started, 3)
@@ -134,6 +148,8 @@ class Probe:
                         shapes.append(_shape(page, seconds))
                         self.rows.append(self._row(request, page, seconds))
                         self._keep(request, page)
+                        if len(pages) == self.most(validated, usual=1):
+                            break  # which cancels the job, and leaves the rest of the stack
             except ScannerError as error:
                 if error.code is ErrorCode.FEEDER_EMPTY and self.options.ask:
                     self.options.ask("The feeder is empty. Put paper in it.")
@@ -149,6 +165,28 @@ class Probe:
         evidence = self._write_json(f"jobs/{name(request)}.json", record)
         self._judge(request, pages, evidence)
 
+    def most(self, validated: ValidatedRequest, usual: int) -> int | None:
+        """The pages to take in one scan: both sides of each sheet where the source reads both."""
+        source = validated.source
+        sheets = usual if self.options.sheets is None else self.options.sheets
+        return sheets * (2 if source.duplex else 1) if source.multi_page and sheets else None
+
+    async def start(self, validated: ValidatedRequest) -> tuple[JobHandle, float]:
+        """Starts a job, after the time that a device may need to be done with the one before."""
+        began = time.perf_counter()
+        while True:
+            try:
+                job = await self.backend.start(self.device.id, validated)
+                return job, time.perf_counter() - began
+            except ScannerError as error:
+                if error.code is not ErrorCode.BUSY:
+                    raise
+                if time.perf_counter() - began > self.patience:
+                    # It will hardly do better the next time, and there may be many to come.
+                    self.patience = min(self.patience, 2.0)
+                    raise
+                await asyncio.sleep(0.2)
+
     async def _after_job(self) -> None:
         """Whether the device takes a job right after another, and if not, when it does."""
         validated = self._quick()
@@ -156,7 +194,7 @@ class Probe:
             return
         self.recorder.take()
         try:
-            await self._drain(await self.backend.start(self.device.id, validated))
+            await self._drain((await self.start(validated))[0])
             started = time.perf_counter()
             busy = False
             while True:
@@ -329,9 +367,16 @@ class Probe:
         scale = page.width / request.regions[0].width
         box = (patch.x, patch.y, patch.x + patch.width, patch.y + patch.height)
         Image.MAX_IMAGE_PIXELS = None  # a page at 1200 dpi is over Pillow's limit, and expected
-        with Image.open(io.BytesIO(page.data)) as image:
-            part = image.crop(tuple(round(side * scale) for side in box))  # type: ignore[arg-type]
-            deviations = ImageStat.Stat(part).stddev
+        try:
+            with Image.open(io.BytesIO(page.data)) as image:
+                part = image.crop(tuple(round(side * scale) for side in box))  # type: ignore[arg-type]
+                if part.mode.startswith("I"):  # 16 bits, which Pillow's statistics do not know
+                    deviations = [_deviation(list(part.convert("I").getdata())) / 257]
+                else:
+                    deviations = ImageStat.Stat(part).stddev
+        except (OSError, ValueError) as error:
+            self.options.say(f"  no noise measured: {error}")
+            return None
         return round(sum(deviations) / len(deviations), 3)
 
     # Files
@@ -413,6 +458,21 @@ class Probe:
         }
 
 
+def _deviation(values: list[int]) -> float:
+    mean = sum(values) / len(values)
+    return math.sqrt(sum((value - mean) ** 2 for value in values) / len(values))
+
+
+def _host(address: str) -> list[str]:
+    """The name in a device's address. A number is recognised wherever it stands."""
+    host = urlsplit(address).hostname if "://" in address else None
+    try:
+        ipaddress.ip_address(host or "0.0.0.0")
+    except ValueError:
+        return [host] if host else []
+    return []
+
+
 SOAK_COLUMNS = ("run", "outcome", "pages", "seconds", "warnings", "detail")
 
 
@@ -422,15 +482,18 @@ async def soak(probe: Probe, runs: int, source: str) -> list[dict[str, Any]]:
     request = next(r for r in probe.plan() if r.source == source)
     validated = require(request, probe.capabilities)
     rows: list[dict[str, Any]] = []
+    path = probe.root / "bench" / "results" / probe.key / "reliability.csv"
     while len(rows) < runs:
         started = time.perf_counter()
         pages: list[DeliveredPage] = []
         outcome, detail = "completed", ""
         try:
-            job = await probe.backend.start(probe.device.id, validated)
+            job, _ = await probe.start(validated)
             async with aclosing(probe.backend.pages(job)) as arriving:
                 async for page in arriving:
                     pages.append(page)
+                    if len(pages) == probe.most(validated, usual=0):
+                        break
         except ScannerError as error:
             if error.code is ErrorCode.FEEDER_EMPTY and options.ask:
                 options.ask("The feeder is empty. Put paper in it.")
@@ -447,10 +510,10 @@ async def soak(probe: Probe, runs: int, source: str) -> list[dict[str, Any]]:
             }
         )
         options.say(f"[{len(rows)}/{runs}] {outcome}, {len(pages)} page(s) {detail}".rstrip())
+        # Each time, so that an interrupted run keeps what it has.
+        write_csv(path, SOAK_COLUMNS, rows)
         if outcome == ErrorCode.FEEDER_EMPTY:
             break
-    path = probe.root / "bench" / "results" / probe.key / "reliability.csv"
-    write_csv(path, SOAK_COLUMNS, rows)
     return rows
 
 

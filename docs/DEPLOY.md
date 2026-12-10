@@ -30,7 +30,7 @@ To upgrade: `docker compose -f deploy/compose.yaml pull`, then `up -d` again.
 ## Without a container, with systemd
 
 ```sh
-gh release download v<version> --repo wkusnierczyk/zxanner --dir wheels
+gh release download v<version> --repo wkusnierczyk/zxanner --dir wheels --clobber
 deploy/install.sh wheels
 ```
 
@@ -44,11 +44,12 @@ Scanners that speak no eSCL are reached through SANE, by a backend of its own th
 
 ```sh
 sudo apt install sane-utils
-uv tool install --find-links wheels zxanner-cli --with zxanner-sane
+deploy/install.sh wheels sane
 zx devices
 ```
 
-If `scanimage -L` finds a scanner, so does zxanner. The container image does not include it.
+Later upgrades keep it. Do not install zxanner by its name with `uv` or `pip`: it is not on PyPI, and a package
+of that name there would not be ours. If `scanimage -L` finds a scanner, so does zxanner. The container image does not include it.
 
 ## Configuration
 

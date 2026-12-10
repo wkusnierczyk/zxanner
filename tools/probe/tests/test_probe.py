@@ -155,6 +155,9 @@ def test_soak(fake: Fake, tmp_path: Path) -> None:
     assert probe(scanner, tmp_path, "--soak", 5, *only) == 0
     assert [r["outcome"] for r in rows(tmp_path, "reliability.csv")] == ["completed"] * 5
     assert probe(fake(faults=Faults(jam_after=1)), tmp_path, "--soak", 2, *only) == 1
+    stack = fake(sheets=5)
+    assert probe(stack, tmp_path, "--soak", 3, "--sheets", 1, *only) == 0
+    assert stack.sheets_left == 2
 
 
 def test_wrong_usage(fake: Fake, tmp_path: Path) -> None:
@@ -171,3 +174,87 @@ def test_scrubbing_keeps_different_things_different() -> None:
     first, second, third, *rest = text.split()
     assert first == third != second
     assert rest == ["SCRUBBED", "192.0.2.1", "02:00:00:00:00:00", "device.local", "2.63"]
+    bare = scrubber.text(one.replace("-", ""))
+    assert bare == first.replace("-", "")
+
+
+@pytest.mark.parametrize(
+    "secret",
+    [
+        "http://NPI1A2B3C.home.lan/eSCL/ScanJobs/7",
+        "http://office-scanner/eSCL",
+        "http://scans.example.org:8080/eSCL",
+        "ABC84A93E1F2B3C.fritz.box",
+        "NPI1A2B3C",
+        "84A93E1F2B3C",
+        "fe80::1a2b:3c4d:5e6f:7a8b",
+        "http://[fe80::1a2b:3c4d:5e6f:7a8b%en0]/eSCL",
+        "2a01:4f8:0:1:2:3:4:5",
+        "0123456789abcdef0123456789abcdef",
+    ],
+)
+def test_names_and_numbers_of_a_network_are_taken_out(secret: str) -> None:
+    said = Scrubber().text(f"Location {secret} end")
+    for part in ("1A2B3C", "1a2b", "office", "example", "84A93E", "fritz", "home", "4f8", "abcdef"):
+        assert part not in said
+    assert said.startswith("Location ")
+    assert said.endswith(" end")
+
+
+@pytest.mark.parametrize(
+    "harmless",
+    [
+        'xmlns:scan="http://schemas.hp.com/imaging/escl/2011/05/03"',
+        "http://www.pwg.org/schemas/2010/12/sm",
+        "2026-12-10T12:34:56Z",
+        "Grayscale16 RGB24 ISO216A4 2550x3508",
+        "scan:ScannerCapabilities",
+    ],
+)
+def test_what_names_nobody_stays(harmless: str) -> None:
+    assert Scrubber().text(harmless) == harmless
+
+
+def test_each_configuration_takes_one_sheet(fake: Fake, tmp_path: Path) -> None:
+    only = ["--only", "color=grey", "--only", "format=jpeg"]
+    scanner = fake(sheets=10)
+    assert probe(scanner, tmp_path, *only, "--only", "source=feeder") == 0
+    taken = [(r["outcome"], r["page"]) for r in rows(tmp_path)]
+    assert taken == [("completed", "1")] * 2
+    assert scanner.sheets_left == 8
+    both = fake("synthetic/duplex-adf", sheets=10)
+    wanted = ["source=feeder_duplex", "resolution=200", "color=grey", "format=png"]
+    assert probe(both, tmp_path, *(f"--only={w}" for w in wanted)) == 0
+    assert [r["page"] for r in rows(tmp_path)] == ["1", "2"]
+    whole = fake(sheets=3)
+    assert probe(whole, tmp_path, *only, "--only", "source=feeder", "--sheets", 0) == 0
+    assert [r["outcome"] for r in rows(tmp_path)] == ["completed"] * 3 + ["feeder_empty"]
+
+
+def test_a_device_that_needs_a_moment_between_jobs(fake: Fake, tmp_path: Path) -> None:
+    scanner = fake(faults=Faults(busy=3))
+    only = ["--only", "source=flatbed", "--only", "color=grey", "--only", "format=jpeg", "--strip"]
+    assert probe(scanner, tmp_path, *only, "--limit", 1) == 0
+    assert [r["outcome"] for r in rows(tmp_path)] == ["completed"]
+
+
+def test_an_interrupted_probe_keeps_what_it_has(
+    fake: Fake, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from zxanner_probe.probe import Probe
+
+    async def interrupted(self: Probe) -> None:
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(Probe, "_after_job", interrupted)
+    only = ["--only", "source=flatbed", "--only", "color=grey", "--strip", "--limit", "1"]
+    with pytest.raises(KeyboardInterrupt):
+        probe(fake(), tmp_path, *only)
+    assert len(rows(tmp_path)) == 1
+    assert (tmp_path / "devices/profiles/acme/one.yaml").is_file()
+
+
+def test_noise_in_16_bits_is_in_the_same_levels() -> None:
+    from zxanner_probe.probe import _deviation
+
+    assert _deviation([0, 257, 0, 257]) / 257 == 0.5

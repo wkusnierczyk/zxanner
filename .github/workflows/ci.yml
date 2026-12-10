@@ -46,6 +46,10 @@ jobs:
         run: make test
       - name: Packages build
         run: for package in packages/*/; do uv build --wheel --out-dir /tmp/dist "$package"; done
+      - name: They install
+        run: |
+          deploy/install.sh /tmp/dist sane
+          "$(uv tool dir --bin)/zx" --version
 
   ui:
     name: ui
