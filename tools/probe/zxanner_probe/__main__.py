@@ -35,6 +35,7 @@ async def _main(options: argparse.Namespace) -> int:
     settings = Options(
         only=dict(_pair(text) for text in options.only),
         limit=options.limit,
+        sheets=options.sheets,
         strip=options.strip,
         patch=_region(options.patch) if options.patch else None,
         keep=options.keep,
@@ -91,6 +92,12 @@ def _parser() -> argparse.ArgumentParser:
         help="source, color, resolution or format; may be repeated",
     )
     add("--limit", type=int, help="stop after this many configurations")
+    add(
+        "--sheets",
+        type=int,
+        metavar="N",
+        help="sheets each scan takes from the feeder; 0 for all, which --soak does by itself",
+    )
     add("--strip", action="store_true", help="scan 50 mm of each page: quick, for a first look")
     add("--patch", metavar="X,Y,W,H", help="a uniform area, in mm, to measure noise on")
     add(
