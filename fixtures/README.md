@@ -27,7 +27,8 @@ content is committed and the files stay small. The fake scanner draws a page of 
 
 ```json
 {
-  "settings": { "source": "Platen", "color": "Grayscale8", "format": "image/jpeg", "resolution": [300, 300] },
+  "settings": { "source": "Platen", "color": "Grayscale8", "format": "image/jpeg", "resolution": [300, 300],
+                "duplex": false, "regions": [[0, 0, 2550, 3508]] },
   "pages": [{ "mime": "image/jpeg", "width": 2550, "height": 3508, "channels": 1, "bits": 8, "bytes": 812345, "seconds": 9.1 }],
   "exchanges": []
 }
