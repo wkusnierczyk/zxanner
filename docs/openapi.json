@@ -1073,6 +1073,11 @@
    "JobRecord": {
     "additionalProperties": false,
     "properties": {
+     "backend_detail": {
+      "additionalProperties": true,
+      "title": "Backend Detail",
+      "type": "object"
+     },
      "created": {
       "format": "date-time",
       "title": "Created",
@@ -4060,6 +4065,7 @@
   },
   "/api/health": {
    "get": {
+    "description": "Whether scans can be kept and found again; if not, 503 and why.",
     "operationId": "health_api_health_get",
     "responses": {
      "200": {

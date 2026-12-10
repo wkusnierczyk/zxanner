@@ -35,7 +35,7 @@ deploy/install.sh wheels
 ```
 
 installs `zx` with [uv](https://docs.astral.sh/uv/), and a systemd unit of your own user. Run it again with a
-newer release to upgrade. `journalctl --user -u zxanner` shows its log. Install Tesseract with its language
+newer release to upgrade. `journalctl --user -u zxanner` shows its log, with the end of every scan and what the scanner said if it failed. Install Tesseract with its language
 data for searchable output.
 
 ## USB and older scanners

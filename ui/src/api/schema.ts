@@ -407,7 +407,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Health */
+        /**
+         * Health
+         * @description Whether scans can be kept and found again; if not, 503 and why.
+         */
         get: operations["health_api_health_get"];
         put?: never;
         post?: never;
@@ -1299,6 +1302,10 @@ export interface components {
         };
         /** JobRecord */
         JobRecord: {
+            /** Backend Detail */
+            backend_detail?: {
+                [key: string]: unknown;
+            };
             /**
              * Created
              * Format: date-time

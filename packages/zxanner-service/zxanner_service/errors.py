@@ -12,7 +12,7 @@ from pydantic import BaseModel
 from starlette.exceptions import HTTPException
 from zxanner_core.preset import PresetError, Unresolvable
 from zxanner_core.recipe import RecipeError
-from zxanner_core.storage import Conflict, NotFound, StorageError
+from zxanner_core.storage import Conflict, NotFound, StorageError, Unusable
 from zxanner_core.workflows import DuplexCountMismatch
 from zxanner_device.backend import ScanRequest
 from zxanner_device.errors import ErrorCode, ScannerError
@@ -103,6 +103,10 @@ def describe(error: Exception) -> tuple[int, ErrorEnvelope]:
                 backs=error.backs,
             )
             return HTTPStatus.CONFLICT, envelope
+        case Unusable():
+            detail = str(error)
+            envelope = ErrorEnvelope(kind="internal", code=error.code, detail=detail)
+            return HTTPStatus.SERVICE_UNAVAILABLE, envelope
         case NotFound():
             return _coded(HTTPStatus.NOT_FOUND, "not_found", error)
         case Conflict():

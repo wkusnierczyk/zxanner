@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 from collections.abc import Callable
 from contextlib import aclosing
 from dataclasses import dataclass
@@ -25,6 +26,8 @@ from zxanner_core.records import DocumentPage, JobRecord, JobState, PageRecord
 from zxanner_core.render import page_dpi
 from zxanner_core.stages.document import BlankPage, ink
 from zxanner_core.storage import Conflict, Storage, new_id
+
+log = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -86,7 +89,9 @@ class Runner:
         except ScannerError as error:
             job = self.storage.job(job.id)
             state = running.stop or JobState.after(error.code)
-            return self._change(job, state=state, detail=error.detail)
+            return self._change(
+                job, state=state, detail=error.detail, backend_detail=error.backend_detail
+            )
         except asyncio.CancelledError:
             # The task itself is being stopped: the command was interrupted or the service shuts down.
             job = self.storage.job(job.id)
@@ -163,9 +168,18 @@ class Runner:
         capabilities: Capabilities,
     ) -> JobRecord:
         # Shielded: a page that has arrived is kept even when the job is being stopped.
-        record, blank = await asyncio.shield(
+        storing = asyncio.ensure_future(
             asyncio.to_thread(self._store, job, page, device, capabilities)
         )
+        try:
+            record, blank = await asyncio.shield(storing)
+        except asyncio.CancelledError:
+            record, blank = await storing
+            self._arrived(job, record, blank)
+            raise
+        return self._arrived(job, record, blank)
+
+    def _arrived(self, job: JobRecord, record: PageRecord, blank: bool) -> JobRecord:
         job = self._change(job, state=JobState.RECEIVING, pages=(*job.pages, record.id))
         self._emit(
             job,
@@ -201,6 +215,8 @@ class Runner:
         job = self.storage.store_job(job.model_copy(update=changes))
         if job.state is not before or job.state is JobState.REQUESTED:
             self._emit(job, "state_changed", {"state": job.state, "detail": job.detail})
+            if job.state.terminal:
+                _log_end(job)
         return job
 
     def _emit(self, job: JobRecord, kind: str, data: dict[str, Any]) -> None:
@@ -233,6 +249,21 @@ def _is_blank(page: DeliveredPage, record: PageRecord) -> bool:
     except Undecodable:
         return False
     return ink(raster) < BlankPage().threshold
+
+
+def _log_end(job: JobRecord) -> None:
+    good = job.state is JobState.COMPLETED or job.state.value.startswith("cancelled")
+    log.log(
+        logging.INFO if good else logging.WARNING,
+        "job %s on %s: %s after %.1f s, %d page(s)%s%s",
+        job.id,
+        job.device,
+        job.state.value,
+        (job.modified - job.created).total_seconds(),
+        len(job.pages),
+        f": {job.detail}" if job.detail else "",
+        f" {job.backend_detail}" if job.backend_detail else "",
+    )
 
 
 def _first(problems: tuple[Problem, ...]) -> str:

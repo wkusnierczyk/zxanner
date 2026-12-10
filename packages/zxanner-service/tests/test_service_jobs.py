@@ -1,9 +1,14 @@
+import subprocess
+import sys
 import threading
 import time
 from typing import Any
 
+import pytest
 from fake_scanner import FakeScanner, Faults
 from service_bench import Fake, Service
+from zxanner_core.records import JobState
+from zxanner_core.storage import Storage
 
 
 def until(condition: Any, seconds: float = 10) -> None:
@@ -183,3 +188,54 @@ def test_stopping_the_service_lets_go_of_the_device(service: Service, fake: Fake
     assert len(scanner.deleted) == 1
     service.start()
     assert service.http.get(f"/jobs/{job}").json()["job"]["state"] == "interrupted"
+
+
+def test_a_job_that_a_crash_left_behind_ends_for_those_who_listen(
+    service: Service, fake: Fake
+) -> None:
+    device = service.connect(fake())
+    (job,) = service.run(device)["jobs"]
+    service.stop()
+    with Storage(service.data) as storage:
+        left = storage.job(job["id"]).model_copy(update={"state": JobState.RECEIVING})
+        storage.store_job(left)
+        storage._index.execute("DELETE FROM events")
+        storage._index.commit()
+    service.start()
+    assert [e[2]["state"] for e in service.events(job["id"])] == ["interrupted"]
+    service.stop()
+    with Storage(service.data) as storage:
+        storage.reindex()  # which has no events to find
+    service.start()
+    assert [e[2]["state"] for e in service.events(job["id"])] == ["interrupted"]
+
+
+def test_a_job_that_another_process_runs_can_be_followed(
+    service: Service, fake: Fake, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("zxanner_service.jobs.KEEP_ALIVE", 0.05)
+    device = service.connect(fake())
+    (job,) = service.run(device)["jobs"]
+    with Storage(service.data) as storage:
+        record = storage.job(job["id"])
+        elsewhere = record.model_copy(update={"id": "elsewhere", "state": JobState.RECEIVING})
+        storage.store_job(elsewhere)
+
+        def end() -> None:
+            storage.store_job(elsewhere.model_copy(update={"state": JobState.COMPLETED}))
+            storage.add_event("elsewhere", "state_changed", '{"state": "completed", "detail": ""}')
+
+        threading.Timer(0.3, end).start()
+        assert [e[2]["state"] for e in service.events("elsewhere")] == ["completed"]
+
+
+def test_the_service_shows_its_log() -> None:
+    code = (
+        "import logging; logging.basicConfig(level=logging.ERROR);"
+        "from zxanner_service.main import show_log; show_log();"
+        "logging.getLogger('zxanner_core.runner').info('a job ended');"
+        "logging.getLogger('httpx').info('a question')"
+    )
+    said = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True)
+    assert "a job ended" in said.stderr
+    assert "a question" not in said.stderr

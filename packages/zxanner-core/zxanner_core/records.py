@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 from enum import StrEnum
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import Field
 from zxanner_device.backend import DeviceDescriptor, DeviceId, PageWarning, ScanRequest
@@ -93,6 +93,9 @@ class JobRecord(Model):
     workflow: str = "scan"
     state: JobState = JobState.REQUESTED
     detail: str = ""
+    #: What the device itself said when the job failed, as its protocol has it: for eSCL the HTTP status,
+    #: the address and the beginning of the answer.
+    backend_detail: dict[str, Any] = Field(default_factory=dict)
     pages: tuple[str, ...] = ()
     document: str | None = None
     quirks: tuple[str, ...] = ()
