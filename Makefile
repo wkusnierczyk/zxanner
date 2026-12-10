@@ -32,6 +32,7 @@ version: ## print the version
 openapi: ## write the committed contract from the code
 	uv run python -m zxanner_service.schema docs
 	cd ui && npm run api
+	uv run python tools/ui_devices.py
 
 ui/node_modules: ui/package-lock.json
 	cd ui && npm ci --no-audit --no-fund && touch node_modules
