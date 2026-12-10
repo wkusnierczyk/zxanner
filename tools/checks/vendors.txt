@@ -1,0 +1,31 @@
+# Vendor and model names that must not appear above the backend layer, one per line. A trailing `*`
+# matches any ending. Case does not matter; a name counts only as a word of its own.
+apple airscan
+brother
+canon
+canoscan
+dell
+epson
+fujitsu
+hewlett*
+hp
+imageclass
+kodak
+konica
+kyocera
+laserjet
+lexmark
+m283*
+mustek
+officejet
+oki
+pantum
+pixma
+plustek
+ricoh
+samsung
+scansnap
+sharp
+toshiba
+workforce
+xerox

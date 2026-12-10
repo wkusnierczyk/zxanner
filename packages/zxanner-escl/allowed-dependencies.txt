@@ -1,0 +1,6 @@
+# What this backend may depend on. `make structure` fails on anything else in its pyproject.toml.
+httpx
+lxml
+pydantic
+zeroconf
+zxanner-device

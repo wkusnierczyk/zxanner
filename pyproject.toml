@@ -1,0 +1,62 @@
+# The workspace root. It is not a package itself: `uv sync --all-packages` installs every package under
+# `packages/` (and the developer tools under `tools/`) in editable form. None is listed here, so that a
+# new backend is a directory and nothing else.
+[project]
+name = "zxanner-workspace"
+version = "0"
+requires-python = ">=3.12"
+
+[dependency-groups]
+dev = [
+  "zxanner-fake-scanner",
+  "zxanner-probe",
+  "hypothesis>=6.100",
+  "jsonschema>=4.23",
+  "mypy>=1.11",
+  "pytest>=8.3",
+  "pytest-asyncio>=0.24",
+  "ruff>=0.6",
+  "lxml-stubs>=0.5",
+  "types-jsonschema>=4.23",
+  "types-pyyaml>=6",
+]
+
+[tool.uv]
+package = false
+
+[tool.uv.workspace]
+members = ["packages/*", "tools/fake-scanner", "tools/probe"]
+
+[tool.uv.sources]
+zxanner-fake-scanner = { workspace = true }
+zxanner-probe = { workspace = true }
+
+[tool.ruff]
+extend-exclude = ["*.md"]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF", "ASYNC", "PTH", "C4", "PIE", "RET"]
+ignore = [
+  "ASYNC110", # a test may poll
+  "ASYNC109", # a timeout parameter is part of the backend interface
+  "E501",     # the formatter wraps code; prose may run over a little
+  "RUF001",   # typographic characters in text are intended
+  "RUF002",
+  "RUF003",
+  "SIM117",   # nested `with` reads better when the inner one is the assertion
+]
+
+[tool.mypy]
+strict = true
+python_version = "3.12"
+files = ["bench", "packages/*/zxanner_*", "tools/fake-scanner/fake_scanner", "tools/probe/zxanner_probe", "tools/checks/structure.py", "tools/version.py"]
+
+[tool.pytest.ini_options]
+addopts = "--import-mode=importlib --strict-markers -q"
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+markers = ["here_only: about the data directory on this machine, not a service's"]
+testpaths = ["packages", "tools"]
+filterwarnings = ["error"]

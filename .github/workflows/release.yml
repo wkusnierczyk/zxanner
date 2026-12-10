@@ -1,0 +1,83 @@
+name: Release
+
+# A `v<version>` tag on `main` becomes a GitHub release with the wheels of every package, and a container
+# image in the repository's registry.
+on:
+  push:
+    tags: ["v*"]
+
+concurrency:
+  group: release-${{ github.ref }}
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Check and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: The tag is on main
+        run: git merge-base --is-ancestor "$GITHUB_SHA" origin/main
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - run: uv sync --locked --all-packages
+      - name: The tag is the version, and has notes
+        run: uv run python tools/version.py check "$GITHUB_REF_NAME"
+      - run: make check
+      - name: Wheels and checksums
+        run: |
+          for package in packages/*/; do uv build --wheel --out-dir dist "$package"; done
+          cd dist && rm -f .gitignore && sha256sum *.whl > SHA256SUMS && cat SHA256SUMS
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist
+          path: dist/
+          if-no-files-found: error
+
+  publish:
+    name: GitHub release
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist
+          path: dist
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/* --verify-tag \
+            --title "zxanner ${GITHUB_REF_NAME#v}" --notes-file "release-notes/${GITHUB_REF_NAME#v}.md"
+
+  image:
+    name: Container image
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: docker build -f deploy/Dockerfile -t zxanner .
+      - run: deploy/try-image.sh zxanner
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - name: Publish under the version and as the latest
+        run: |
+          for tag in "${GITHUB_REF_NAME#v}" latest; do
+            docker tag zxanner "ghcr.io/${GITHUB_REPOSITORY}:$tag"
+            docker push "ghcr.io/${GITHUB_REPOSITORY}:$tag"
+          done

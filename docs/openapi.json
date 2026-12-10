@@ -1,0 +1,4944 @@
+{
+ "components": {
+  "schemas": {
+   "Accepted": {
+    "description": "Several jobs only for several regions on a device that takes one at a time.",
+    "properties": {
+     "document": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Document"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "jobs": {
+      "items": {
+       "$ref": "#/components/schemas/JobRecord"
+      },
+      "title": "Jobs",
+      "type": "array"
+     },
+     "queue_position": {
+      "title": "Queue Position",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "jobs",
+     "document",
+     "queue_position"
+    ],
+    "title": "Accepted",
+    "type": "object"
+   },
+   "AnyStage": {
+    "additionalProperties": true,
+    "description": "A stage and its parameters; `GET /stages` describes each one.",
+    "properties": {
+     "enabled": {
+      "type": "boolean"
+     },
+     "stage": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "stage"
+    ],
+    "title": "Stage",
+    "type": "object"
+   },
+   "BackendInfo": {
+    "properties": {
+     "available": {
+      "title": "Available",
+      "type": "boolean"
+     },
+     "detail": {
+      "default": "",
+      "title": "Detail",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "name",
+     "available"
+    ],
+    "title": "BackendInfo",
+    "type": "object"
+   },
+   "BoolOption": {
+    "additionalProperties": false,
+    "properties": {
+     "default": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Default"
+     },
+     "description": {
+      "default": "",
+      "title": "Description",
+      "type": "string"
+     },
+     "name": {
+      "minLength": 1,
+      "title": "Name",
+      "type": "string"
+     },
+     "title": {
+      "default": "",
+      "title": "Title",
+      "type": "string"
+     },
+     "type": {
+      "const": "bool",
+      "default": "bool",
+      "title": "Type",
+      "type": "string"
+     },
+     "unit": {
+      "default": "",
+      "title": "Unit",
+      "type": "string"
+     }
+    },
+    "required": [
+     "name"
+    ],
+    "title": "BoolOption",
+    "type": "object"
+   },
+   "Capabilities": {
+    "additionalProperties": false,
+    "description": "Everything a device declares.\n\n`extras` holds backend-specific options under namespaced names (`escl.*`, `sane.*`), typed so that\nthey can be offered without knowing what they mean.",
+    "properties": {
+     "backend": {
+      "title": "Backend",
+      "type": "string"
+     },
+     "extras": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/Option"
+      },
+      "title": "Extras",
+      "type": "array"
+     },
+     "firmware": {
+      "default": "",
+      "title": "Firmware",
+      "type": "string"
+     },
+     "make": {
+      "title": "Make",
+      "type": "string"
+     },
+     "model": {
+      "title": "Model",
+      "type": "string"
+     },
+     "multiple_regions": {
+      "default": false,
+      "title": "Multiple Regions",
+      "type": "boolean"
+     },
+     "sources": {
+      "items": {
+       "$ref": "#/components/schemas/SourceCapabilities"
+      },
+      "minItems": 1,
+      "title": "Sources",
+      "type": "array"
+     }
+    },
+    "required": [
+     "make",
+     "model",
+     "backend",
+     "sources"
+    ],
+    "title": "Capabilities",
+    "type": "object"
+   },
+   "ChoiceOption": {
+    "additionalProperties": false,
+    "properties": {
+     "choices": {
+      "items": {
+       "type": "string"
+      },
+      "minItems": 1,
+      "title": "Choices",
+      "type": "array"
+     },
+     "default": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Default"
+     },
+     "description": {
+      "default": "",
+      "title": "Description",
+      "type": "string"
+     },
+     "name": {
+      "minLength": 1,
+      "title": "Name",
+      "type": "string"
+     },
+     "title": {
+      "default": "",
+      "title": "Title",
+      "type": "string"
+     },
+     "type": {
+      "const": "choice",
+      "default": "choice",
+      "title": "Type",
+      "type": "string"
+     },
+     "unit": {
+      "default": "",
+      "title": "Unit",
+      "type": "string"
+     }
+    },
+    "required": [
+     "name",
+     "choices"
+    ],
+    "title": "ChoiceOption",
+    "type": "object"
+   },
+   "Color": {
+    "additionalProperties": false,
+    "description": "A colour mode at a bit depth per channel.",
+    "properties": {
+     "bits": {
+      "exclusiveMinimum": 0.0,
+      "title": "Bits",
+      "type": "integer"
+     },
+     "mode": {
+      "$ref": "#/components/schemas/ColorMode"
+     }
+    },
+    "required": [
+     "mode",
+     "bits"
+    ],
+    "title": "Color",
+    "type": "object"
+   },
+   "ColorMode": {
+    "enum": [
+     "bw",
+     "grey",
+     "color"
+    ],
+    "title": "ColorMode",
+    "type": "string"
+   },
+   "Connect": {
+    "properties": {
+     "address": {
+      "maxLength": 500,
+      "minLength": 1,
+      "title": "Address",
+      "type": "string"
+     },
+     "backend": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Backend"
+     }
+    },
+    "required": [
+     "address"
+    ],
+    "title": "Connect",
+    "type": "object"
+   },
+   "DeviceDescriptor": {
+    "additionalProperties": false,
+    "description": "Who a device is.\n\nThe identifier is built from the backend, make, model and the serial number or UUID. Firmware is\nleft out on purpose: an update must not orphan the profiles and measurements stored for the device.",
+    "properties": {
+     "address": {
+      "default": "",
+      "title": "Address",
+      "type": "string"
+     },
+     "backend": {
+      "minLength": 1,
+      "title": "Backend",
+      "type": "string"
+     },
+     "firmware": {
+      "default": "",
+      "title": "Firmware",
+      "type": "string"
+     },
+     "id": {
+      "$ref": "#/components/schemas/DeviceId",
+      "readOnly": true
+     },
+     "make": {
+      "title": "Make",
+      "type": "string"
+     },
+     "model": {
+      "title": "Model",
+      "type": "string"
+     },
+     "name": {
+      "default": "",
+      "title": "Name",
+      "type": "string"
+     },
+     "serial": {
+      "default": "",
+      "title": "Serial",
+      "type": "string"
+     },
+     "uuid": {
+      "default": "",
+      "title": "Uuid",
+      "type": "string"
+     }
+    },
+    "required": [
+     "backend",
+     "make",
+     "model",
+     "id"
+    ],
+    "title": "DeviceDescriptor",
+    "type": "object"
+   },
+   "DeviceId": {
+    "maxLength": 200,
+    "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+    "type": "string"
+   },
+   "DeviceInfo": {
+    "properties": {
+     "connected": {
+      "title": "Connected",
+      "type": "boolean"
+     },
+     "device": {
+      "$ref": "#/components/schemas/DeviceDescriptor"
+     }
+    },
+    "required": [
+     "device",
+     "connected"
+    ],
+    "title": "DeviceInfo",
+    "type": "object"
+   },
+   "DeviceList": {
+    "properties": {
+     "devices": {
+      "items": {
+       "$ref": "#/components/schemas/DeviceInfo"
+      },
+      "title": "Devices",
+      "type": "array"
+     },
+     "problems": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "title": "Problems",
+      "type": "object"
+     }
+    },
+    "required": [
+     "devices",
+     "problems"
+    ],
+    "title": "DeviceList",
+    "type": "object"
+   },
+   "DeviceState": {
+    "enum": [
+     "idle",
+     "processing",
+     "stopped",
+     "unreachable",
+     "unknown"
+    ],
+    "title": "DeviceState",
+    "type": "string"
+   },
+   "DeviceStatus": {
+    "additionalProperties": false,
+    "properties": {
+     "active_jobs": {
+      "default": 0,
+      "title": "Active Jobs",
+      "type": "integer"
+     },
+     "detail": {
+      "default": "",
+      "title": "Detail",
+      "type": "string"
+     },
+     "feeder": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/FeederState"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "state": {
+      "$ref": "#/components/schemas/DeviceState"
+     }
+    },
+    "required": [
+     "state"
+    ],
+    "title": "DeviceStatus",
+    "type": "object"
+   },
+   "Discover": {
+    "properties": {
+     "timeout": {
+      "default": 3,
+      "description": "Seconds",
+      "exclusiveMinimum": 0.0,
+      "maximum": 30.0,
+      "title": "Timeout",
+      "type": "number"
+     }
+    },
+    "title": "Discover",
+    "type": "object"
+   },
+   "DiscreteResolutions": {
+    "additionalProperties": false,
+    "properties": {
+     "kind": {
+      "const": "discrete",
+      "default": "discrete",
+      "title": "Kind",
+      "type": "string"
+     },
+     "values": {
+      "items": {
+       "$ref": "#/components/schemas/Resolution"
+      },
+      "minItems": 1,
+      "title": "Values",
+      "type": "array"
+     }
+    },
+    "required": [
+     "values"
+    ],
+    "title": "DiscreteResolutions",
+    "type": "object"
+   },
+   "Document": {
+    "additionalProperties": false,
+    "properties": {
+     "created": {
+      "format": "date-time",
+      "title": "Created",
+      "type": "string"
+     },
+     "duplex": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Duplex"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "modified": {
+      "format": "date-time",
+      "title": "Modified",
+      "type": "string"
+     },
+     "name": {
+      "default": "",
+      "title": "Name",
+      "type": "string"
+     },
+     "pages": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/DocumentPage"
+      },
+      "title": "Pages",
+      "type": "array"
+     },
+     "preset": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Preset"
+     },
+     "recipe": {
+      "$ref": "#/components/schemas/RecipeChoice"
+     },
+     "revision": {
+      "default": 1,
+      "title": "Revision",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "id"
+    ],
+    "title": "Document",
+    "type": "object"
+   },
+   "DocumentChange": {
+    "description": "What is left out stays. `pages` is the whole new list: in its order, without those taken out.\n\n`revision` is the one the change was made on; if someone else has changed the document since, the\nanswer is `document_conflict`.",
+    "properties": {
+     "name": {
+      "anyOf": [
+       {
+        "maxLength": 200,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Name"
+     },
+     "pages": {
+      "anyOf": [
+       {
+        "items": {
+         "$ref": "#/components/schemas/DocumentPage"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Pages"
+     },
+     "recipe": {
+      "$ref": "#/components/schemas/RecipeChoice"
+     },
+     "revision": {
+      "title": "Revision",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "revision"
+    ],
+    "title": "DocumentChange",
+    "type": "object"
+   },
+   "DocumentPage": {
+    "additionalProperties": false,
+    "description": "A page's place in a document. Taking it out leaves the master where it is.",
+    "properties": {
+     "blank": {
+      "default": false,
+      "title": "Blank",
+      "type": "boolean"
+     },
+     "page": {
+      "title": "Page",
+      "type": "string"
+     },
+     "recipe": {
+      "$ref": "#/components/schemas/RecipeChoice"
+     },
+     "rotate": {
+      "default": 0,
+      "enum": [
+       0,
+       90,
+       180,
+       270
+      ],
+      "title": "Rotate",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "page"
+    ],
+    "title": "DocumentPage",
+    "type": "object"
+   },
+   "Duplex": {
+    "additionalProperties": false,
+    "description": "A two-sided stack scanned one side at a time, until both sides are put together.",
+    "properties": {
+     "backs": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/DocumentPage"
+      },
+      "title": "Backs",
+      "type": "array"
+     },
+     "fronts": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/DocumentPage"
+      },
+      "title": "Fronts",
+      "type": "array"
+     },
+     "reversed": {
+      "default": true,
+      "title": "Reversed",
+      "type": "boolean"
+     },
+     "side": {
+      "default": "fronts",
+      "enum": [
+       "fronts",
+       "backs"
+      ],
+      "title": "Side",
+      "type": "string"
+     }
+    },
+    "title": "Duplex",
+    "type": "object"
+   },
+   "ErrorEnvelope": {
+    "description": "`code` is stable and typed; `detail` is for people.",
+    "properties": {
+     "backs": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Backs"
+     },
+     "closest": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ScanRequest"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "code": {
+      "title": "Code",
+      "type": "string"
+     },
+     "detail": {
+      "title": "Detail",
+      "type": "string"
+     },
+     "field": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Field"
+     },
+     "fronts": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Fronts"
+     },
+     "kind": {
+      "enum": [
+       "rejected",
+       "device",
+       "not_found",
+       "conflict",
+       "invalid",
+       "impossible",
+       "internal"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "problems": {
+      "anyOf": [
+       {
+        "items": {
+         "$ref": "#/components/schemas/Problem"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Problems"
+     },
+     "queue_position": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Queue Position"
+     },
+     "reasons": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reasons"
+     },
+     "requested": {
+      "title": "Requested"
+     },
+     "supported": {
+      "anyOf": [
+       {
+        "items": {},
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Supported"
+     }
+    },
+    "required": [
+     "kind",
+     "code",
+     "detail"
+    ],
+    "title": "ErrorEnvelope",
+    "type": "object"
+   },
+   "ExportRequest": {
+    "properties": {
+     "destination": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Also write the files to this destination; empty for the first configured",
+      "title": "Destination"
+     },
+     "settings": {
+      "$ref": "#/components/schemas/OutputSettings"
+     }
+    },
+    "title": "ExportRequest",
+    "type": "object"
+   },
+   "Exported": {
+    "properties": {
+     "files": {
+      "items": {
+       "$ref": "#/components/schemas/ExportedFile"
+      },
+      "title": "Files",
+      "type": "array"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "notes": {
+      "items": {
+       "$ref": "#/components/schemas/Note"
+      },
+      "title": "Notes",
+      "type": "array"
+     },
+     "written": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Written",
+      "type": "array"
+     }
+    },
+    "required": [
+     "id",
+     "files",
+     "notes",
+     "written"
+    ],
+    "title": "Exported",
+    "type": "object"
+   },
+   "ExportedFile": {
+    "properties": {
+     "bytes": {
+      "title": "Bytes",
+      "type": "integer"
+     },
+     "mime": {
+      "title": "Mime",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "url": {
+      "title": "Url",
+      "type": "string"
+     }
+    },
+    "required": [
+     "name",
+     "mime",
+     "bytes",
+     "url"
+    ],
+    "title": "ExportedFile",
+    "type": "object"
+   },
+   "FeederState": {
+    "enum": [
+     "loaded",
+     "empty",
+     "jam",
+     "cover_open",
+     "unknown"
+    ],
+    "title": "FeederState",
+    "type": "string"
+   },
+   "FinishDuplex": {
+    "properties": {
+     "order": {
+      "default": "interleave",
+      "description": "as_scanned accepts unequal counts: all fronts, then backs",
+      "enum": [
+       "interleave",
+       "as_scanned"
+      ],
+      "title": "Order",
+      "type": "string"
+     }
+    },
+    "title": "FinishDuplex",
+    "type": "object"
+   },
+   "Format": {
+    "additionalProperties": false,
+    "description": "A delivery format. `lossless` is `None` when the format alone does not tell (PDF, TIFF).",
+    "properties": {
+     "lossless": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Lossless"
+     },
+     "mime": {
+      "minLength": 3,
+      "title": "Mime",
+      "type": "string"
+     }
+    },
+    "required": [
+     "mime"
+    ],
+    "title": "Format",
+    "type": "object"
+   },
+   "Health": {
+    "properties": {
+     "status": {
+      "title": "Status",
+      "type": "string"
+     },
+     "version": {
+      "title": "Version",
+      "type": "string"
+     }
+    },
+    "required": [
+     "status",
+     "version"
+    ],
+    "title": "Health",
+    "type": "object"
+   },
+   "Intent": {
+    "additionalProperties": false,
+    "properties": {
+     "color": {
+      "$ref": "#/components/schemas/ColorMode",
+      "default": "color"
+     },
+     "duplex": {
+      "default": "off",
+      "description": "auto takes the device's own two-sided feeder, or else turning the stack by hand",
+      "enum": [
+       "off",
+       "auto",
+       "native",
+       "manual"
+      ],
+      "title": "Duplex",
+      "type": "string"
+     },
+     "format": {
+      "default": "lossless_preferred",
+      "enum": [
+       "lossless",
+       "lossless_preferred",
+       "any"
+      ],
+      "title": "Format",
+      "type": "string"
+     },
+     "resolution": {
+      "$ref": "#/components/schemas/ResolutionWish"
+     },
+     "source": {
+      "description": "In order of preference",
+      "items": {
+       "type": "string"
+      },
+      "minItems": 1,
+      "title": "Source",
+      "type": "array"
+     }
+    },
+    "required": [
+     "source",
+     "resolution"
+    ],
+    "title": "Intent",
+    "type": "object"
+   },
+   "JobRecord": {
+    "additionalProperties": false,
+    "properties": {
+     "created": {
+      "format": "date-time",
+      "title": "Created",
+      "type": "string"
+     },
+     "detail": {
+      "default": "",
+      "title": "Detail",
+      "type": "string"
+     },
+     "device": {
+      "$ref": "#/components/schemas/DeviceId"
+     },
+     "document": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Document"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "modified": {
+      "format": "date-time",
+      "title": "Modified",
+      "type": "string"
+     },
+     "pages": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Pages",
+      "type": "array"
+     },
+     "preset": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Preset"
+     },
+     "quirks": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Quirks",
+      "type": "array"
+     },
+     "request": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ScanRequest"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "state": {
+      "$ref": "#/components/schemas/JobState",
+      "default": "requested"
+     },
+     "workflow": {
+      "default": "scan",
+      "title": "Workflow",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "device"
+    ],
+    "title": "JobRecord",
+    "type": "object"
+   },
+   "JobState": {
+    "description": "The life of a job. Every way it can end has a state of its own.",
+    "enum": [
+     "requested",
+     "validated",
+     "submitted",
+     "receiving",
+     "completed",
+     "rejected",
+     "busy",
+     "feeder_empty",
+     "jam",
+     "cover_open",
+     "cancelled",
+     "cancelled_by_client",
+     "timeout",
+     "unreachable",
+     "device_error",
+     "interrupted"
+    ],
+    "title": "JobState",
+    "type": "string"
+   },
+   "JobView": {
+    "properties": {
+     "job": {
+      "$ref": "#/components/schemas/JobRecord"
+     },
+     "resumable": {
+      "title": "Resumable",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "job",
+     "resumable"
+    ],
+    "title": "JobView",
+    "type": "object"
+   },
+   "NewDocument": {
+    "properties": {
+     "duplex": {
+      "default": false,
+      "description": "Takes the fronts of a stack first, and then its backs",
+      "title": "Duplex",
+      "type": "boolean"
+     },
+     "name": {
+      "default": "",
+      "maxLength": 200,
+      "title": "Name",
+      "type": "string"
+     },
+     "pages": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/DocumentPage"
+      },
+      "title": "Pages",
+      "type": "array"
+     },
+     "preset": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Preset"
+     },
+     "recipe": {
+      "$ref": "#/components/schemas/RecipeChoice"
+     }
+    },
+    "title": "NewDocument",
+    "type": "object"
+   },
+   "Note": {
+    "additionalProperties": false,
+    "description": "Something about an export that the reader of the file should know. `code` is stable.",
+    "properties": {
+     "code": {
+      "title": "Code",
+      "type": "string"
+     },
+     "detail": {
+      "title": "Detail",
+      "type": "string"
+     },
+     "page": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Page"
+     }
+    },
+    "required": [
+     "code",
+     "detail"
+    ],
+    "title": "Note",
+    "type": "object"
+   },
+   "NumberOption": {
+    "additionalProperties": false,
+    "description": "A number within a range, on a grid when `step` is set.",
+    "properties": {
+     "default": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Default"
+     },
+     "description": {
+      "default": "",
+      "title": "Description",
+      "type": "string"
+     },
+     "maximum": {
+      "title": "Maximum",
+      "type": "number"
+     },
+     "minimum": {
+      "title": "Minimum",
+      "type": "number"
+     },
+     "name": {
+      "minLength": 1,
+      "title": "Name",
+      "type": "string"
+     },
+     "step": {
+      "anyOf": [
+       {
+        "exclusiveMinimum": 0.0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Step"
+     },
+     "title": {
+      "default": "",
+      "title": "Title",
+      "type": "string"
+     },
+     "type": {
+      "const": "number",
+      "default": "number",
+      "title": "Type",
+      "type": "string"
+     },
+     "unit": {
+      "default": "",
+      "title": "Unit",
+      "type": "string"
+     }
+    },
+    "required": [
+     "name",
+     "minimum",
+     "maximum"
+    ],
+    "title": "NumberOption",
+    "type": "object"
+   },
+   "Option": {
+    "discriminator": {
+     "mapping": {
+      "bool": "#/components/schemas/BoolOption",
+      "choice": "#/components/schemas/ChoiceOption",
+      "number": "#/components/schemas/NumberOption"
+     },
+     "propertyName": "type"
+    },
+    "oneOf": [
+     {
+      "$ref": "#/components/schemas/NumberOption"
+     },
+     {
+      "$ref": "#/components/schemas/BoolOption"
+     },
+     {
+      "$ref": "#/components/schemas/ChoiceOption"
+     }
+    ]
+   },
+   "OptionValue": {
+    "anyOf": [
+     {
+      "type": "boolean"
+     },
+     {
+      "type": "integer"
+     },
+     {
+      "type": "number"
+     },
+     {
+      "type": "string"
+     }
+    ]
+   },
+   "Outcome": {
+    "enum": [
+     "applied",
+     "unchanged",
+     "passed_through",
+     "disabled"
+    ],
+    "title": "Outcome",
+    "type": "string"
+   },
+   "OutputSettings": {
+    "additionalProperties": false,
+    "properties": {
+     "compression": {
+      "default": "auto",
+      "description": "In a PDF. auto keeps black and white lossless and the rest as JPEG",
+      "enum": [
+       "auto",
+       "lossless",
+       "jpeg"
+      ],
+      "title": "Compression",
+      "type": "string"
+     },
+     "format": {
+      "default": "pdf",
+      "enum": [
+       "pdf",
+       "pdfa",
+       "tiff",
+       "png",
+       "jpeg"
+      ],
+      "title": "Format",
+      "type": "string"
+     },
+     "ocr": {
+      "default": [],
+      "description": "Languages to read, as pl or pol; PDF only",
+      "items": {
+       "type": "string"
+      },
+      "title": "Ocr",
+      "type": "array"
+     },
+     "quality": {
+      "default": 88,
+      "description": "Of JPEG",
+      "maximum": 100.0,
+      "minimum": 1.0,
+      "title": "Quality",
+      "type": "integer"
+     }
+    },
+    "title": "OutputSettings",
+    "type": "object"
+   },
+   "PageRecord": {
+    "additionalProperties": false,
+    "description": "A master: one page as the device delivered it, and everything about how it came to be.",
+    "properties": {
+     "bits": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Bits"
+     },
+     "bytes": {
+      "title": "Bytes",
+      "type": "integer"
+     },
+     "capabilities": {
+      "$ref": "#/components/schemas/Capabilities"
+     },
+     "channels": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Channels"
+     },
+     "device": {
+      "$ref": "#/components/schemas/DeviceDescriptor"
+     },
+     "file": {
+      "title": "File",
+      "type": "string"
+     },
+     "height": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Height"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "job": {
+      "title": "Job",
+      "type": "string"
+     },
+     "lossless": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Lossless"
+     },
+     "mime": {
+      "title": "Mime",
+      "type": "string"
+     },
+     "number": {
+      "title": "Number",
+      "type": "integer"
+     },
+     "quirks": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Quirks",
+      "type": "array"
+     },
+     "received": {
+      "format": "date-time",
+      "title": "Received",
+      "type": "string"
+     },
+     "request": {
+      "$ref": "#/components/schemas/ScanRequest"
+     },
+     "sha256": {
+      "title": "Sha256",
+      "type": "string"
+     },
+     "warnings": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/PageWarning"
+      },
+      "title": "Warnings",
+      "type": "array"
+     },
+     "width": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Width"
+     }
+    },
+    "required": [
+     "id",
+     "file",
+     "sha256",
+     "bytes",
+     "mime",
+     "number",
+     "received",
+     "job",
+     "device",
+     "request",
+     "capabilities"
+    ],
+    "title": "PageRecord",
+    "type": "object"
+   },
+   "PageWarning": {
+    "additionalProperties": false,
+    "description": "A difference between what was requested and what was delivered.",
+    "properties": {
+     "code": {
+      "title": "Code",
+      "type": "string"
+     },
+     "delivered": {
+      "title": "Delivered"
+     },
+     "detail": {
+      "title": "Detail",
+      "type": "string"
+     },
+     "requested": {
+      "title": "Requested"
+     }
+    },
+    "required": [
+     "code",
+     "detail"
+    ],
+    "title": "PageWarning",
+    "type": "object"
+   },
+   "Photo": {
+    "additionalProperties": false,
+    "description": "Where a photo lies: its centre, size and clockwise angle, in mm and degrees.",
+    "properties": {
+     "angle": {
+      "title": "Angle",
+      "type": "number"
+     },
+     "height": {
+      "title": "Height",
+      "type": "number"
+     },
+     "width": {
+      "title": "Width",
+      "type": "number"
+     },
+     "x": {
+      "title": "X",
+      "type": "number"
+     },
+     "y": {
+      "title": "Y",
+      "type": "number"
+     }
+    },
+    "required": [
+     "x",
+     "y",
+     "width",
+     "height",
+     "angle"
+    ],
+    "title": "Photo",
+    "type": "object"
+   },
+   "Preset": {
+    "additionalProperties": false,
+    "properties": {
+     "description": {
+      "default": "",
+      "title": "Description",
+      "type": "string"
+     },
+     "intent": {
+      "$ref": "#/components/schemas/Intent"
+     },
+     "name": {
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+      "title": "Name",
+      "type": "string"
+     },
+     "output": {
+      "$ref": "#/components/schemas/PresetOutput"
+     },
+     "pins": {
+      "additionalProperties": {
+       "additionalProperties": {
+        "$ref": "#/components/schemas/OptionValue"
+       },
+       "type": "object"
+      },
+      "description": "Exact settings for one device, by `<vendor>/<model>` or device id",
+      "title": "Pins",
+      "type": "object"
+     },
+     "recipe": {
+      "$ref": "#/components/schemas/RecipeChoice"
+     },
+     "version": {
+      "default": 1,
+      "minimum": 1.0,
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "name",
+     "intent"
+    ],
+    "title": "Preset",
+    "type": "object"
+   },
+   "PresetBody": {
+    "description": "A preset without its name, which is in the address, and its version, which is counted.",
+    "properties": {
+     "description": {
+      "default": "",
+      "title": "Description",
+      "type": "string"
+     },
+     "intent": {
+      "$ref": "#/components/schemas/Intent"
+     },
+     "output": {
+      "$ref": "#/components/schemas/PresetOutput"
+     },
+     "pins": {
+      "additionalProperties": {
+       "additionalProperties": {
+        "$ref": "#/components/schemas/OptionValue"
+       },
+       "type": "object"
+      },
+      "default": {},
+      "title": "Pins",
+      "type": "object"
+     },
+     "recipe": {
+      "$ref": "#/components/schemas/RecipeChoice"
+     }
+    },
+    "required": [
+     "intent"
+    ],
+    "title": "PresetBody",
+    "type": "object"
+   },
+   "PresetInfo": {
+    "properties": {
+     "built_in": {
+      "title": "Built In",
+      "type": "boolean"
+     },
+     "preset": {
+      "$ref": "#/components/schemas/Preset"
+     }
+    },
+    "required": [
+     "preset",
+     "built_in"
+    ],
+    "title": "PresetInfo",
+    "type": "object"
+   },
+   "PresetOutput": {
+    "additionalProperties": false,
+    "properties": {
+     "compression": {
+      "default": "auto",
+      "description": "In a PDF. auto keeps black and white lossless and the rest as JPEG",
+      "enum": [
+       "auto",
+       "lossless",
+       "jpeg"
+      ],
+      "title": "Compression",
+      "type": "string"
+     },
+     "destination": {
+      "default": "",
+      "description": "A configured destination; empty for the first",
+      "title": "Destination",
+      "type": "string"
+     },
+     "format": {
+      "default": "pdf",
+      "enum": [
+       "pdf",
+       "pdfa",
+       "tiff",
+       "png",
+       "jpeg"
+      ],
+      "title": "Format",
+      "type": "string"
+     },
+     "ocr": {
+      "default": [],
+      "description": "Languages to read, as pl or pol; PDF only",
+      "items": {
+       "type": "string"
+      },
+      "title": "Ocr",
+      "type": "array"
+     },
+     "quality": {
+      "default": 88,
+      "description": "Of JPEG",
+      "maximum": 100.0,
+      "minimum": 1.0,
+      "title": "Quality",
+      "type": "integer"
+     }
+    },
+    "title": "PresetOutput",
+    "type": "object"
+   },
+   "Problem": {
+    "additionalProperties": false,
+    "description": "One reason a request does not fit. `supported` lists the nearest values first; empty means\nthe field has to be left out.",
+    "properties": {
+     "code": {
+      "$ref": "#/components/schemas/Rejection"
+     },
+     "detail": {
+      "title": "Detail",
+      "type": "string"
+     },
+     "field": {
+      "title": "Field",
+      "type": "string"
+     },
+     "requested": {
+      "title": "Requested"
+     },
+     "supported": {
+      "default": [],
+      "items": {},
+      "title": "Supported",
+      "type": "array"
+     }
+    },
+    "required": [
+     "code",
+     "field",
+     "detail"
+    ],
+    "title": "Problem",
+    "type": "object"
+   },
+   "Recipe": {
+    "additionalProperties": false,
+    "properties": {
+     "description": {
+      "default": "",
+      "title": "Description",
+      "type": "string"
+     },
+     "name": {
+      "default": "unnamed",
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+      "title": "Name",
+      "type": "string"
+     },
+     "stages": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/AnyStage"
+      },
+      "title": "Stages",
+      "type": "array"
+     },
+     "version": {
+      "default": 1,
+      "minimum": 1.0,
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "title": "Recipe",
+    "type": "object"
+   },
+   "RecipeBody": {
+    "properties": {
+     "description": {
+      "default": "",
+      "title": "Description",
+      "type": "string"
+     },
+     "stages": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/AnyStage"
+      },
+      "title": "Stages",
+      "type": "array"
+     }
+    },
+    "title": "RecipeBody",
+    "type": "object"
+   },
+   "RecipeChoice": {
+    "anyOf": [
+     {
+      "$ref": "#/components/schemas/Recipe"
+     },
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ]
+   },
+   "Region": {
+    "additionalProperties": false,
+    "description": "A rectangle on a source, in mm from its top left corner.",
+    "properties": {
+     "height": {
+      "exclusiveMinimum": 0.0,
+      "title": "Height",
+      "type": "number"
+     },
+     "width": {
+      "exclusiveMinimum": 0.0,
+      "title": "Width",
+      "type": "number"
+     },
+     "x": {
+      "default": 0,
+      "minimum": 0.0,
+      "title": "X",
+      "type": "number"
+     },
+     "y": {
+      "default": 0,
+      "minimum": 0.0,
+      "title": "Y",
+      "type": "number"
+     }
+    },
+    "required": [
+     "width",
+     "height"
+    ],
+    "title": "Region",
+    "type": "object"
+   },
+   "Rejection": {
+    "enum": [
+     "source_unavailable",
+     "resolution_unsupported",
+     "color_mode_unsupported",
+     "format_unsupported",
+     "region_out_of_bounds",
+     "region_below_minimum",
+     "multiple_regions_unsupported",
+     "adjustment_unsupported",
+     "preset_unresolvable"
+    ],
+    "title": "Rejection",
+    "type": "string"
+   },
+   "Render": {
+    "description": "A recipe that is not saved yet, to try on a page.",
+    "properties": {
+     "longest": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Longest"
+     },
+     "recipe": {
+      "$ref": "#/components/schemas/RecipeChoice"
+     },
+     "rotate": {
+      "default": 0,
+      "enum": [
+       0,
+       90,
+       180,
+       270
+      ],
+      "title": "Rotate",
+      "type": "integer"
+     }
+    },
+    "title": "Render",
+    "type": "object"
+   },
+   "RenderReport": {
+    "properties": {
+     "image": {
+      "title": "Image",
+      "type": "string"
+     },
+     "reports": {
+      "items": {
+       "$ref": "#/components/schemas/StageReport"
+      },
+      "title": "Reports",
+      "type": "array"
+     }
+    },
+    "required": [
+     "reports",
+     "image"
+    ],
+    "title": "RenderReport",
+    "type": "object"
+   },
+   "Resolution": {
+    "additionalProperties": false,
+    "properties": {
+     "x": {
+      "exclusiveMinimum": 0.0,
+      "title": "X",
+      "type": "integer"
+     },
+     "y": {
+      "exclusiveMinimum": 0.0,
+      "title": "Y",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "x",
+     "y"
+    ],
+    "title": "Resolution",
+    "type": "object"
+   },
+   "ResolutionRange": {
+    "additionalProperties": false,
+    "properties": {
+     "kind": {
+      "const": "range",
+      "default": "range",
+      "title": "Kind",
+      "type": "string"
+     },
+     "x": {
+      "$ref": "#/components/schemas/Steps"
+     },
+     "y": {
+      "$ref": "#/components/schemas/Steps"
+     }
+    },
+    "required": [
+     "x",
+     "y"
+    ],
+    "title": "ResolutionRange",
+    "type": "object"
+   },
+   "ResolutionWish": {
+    "additionalProperties": false,
+    "properties": {
+     "target": {
+      "description": "In dpi",
+      "exclusiveMinimum": 0.0,
+      "title": "Target",
+      "type": "integer"
+     },
+     "tolerance": {
+      "description": "The lowest and the highest that will do",
+      "maxItems": 2,
+      "minItems": 2,
+      "prefixItems": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "integer"
+       }
+      ],
+      "title": "Tolerance",
+      "type": "array"
+     }
+    },
+    "required": [
+     "target",
+     "tolerance"
+    ],
+    "title": "ResolutionWish",
+    "type": "object"
+   },
+   "Resolutions": {
+    "discriminator": {
+     "mapping": {
+      "discrete": "#/components/schemas/DiscreteResolutions",
+      "range": "#/components/schemas/ResolutionRange"
+     },
+     "propertyName": "kind"
+    },
+    "oneOf": [
+     {
+      "$ref": "#/components/schemas/DiscreteResolutions"
+     },
+     {
+      "$ref": "#/components/schemas/ResolutionRange"
+     }
+    ]
+   },
+   "Resolved": {
+    "additionalProperties": false,
+    "description": "The concrete settings a preset comes to on a device, and why.",
+    "properties": {
+     "preset": {
+      "title": "Preset",
+      "type": "string"
+     },
+     "reasons": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Reasons",
+      "type": "array"
+     },
+     "request": {
+      "$ref": "#/components/schemas/ScanRequest"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     },
+     "workflow": {
+      "enum": [
+       "scan",
+       "batch",
+       "duplex",
+       "manual_duplex"
+      ],
+      "title": "Workflow",
+      "type": "string"
+     }
+    },
+    "required": [
+     "preset",
+     "version",
+     "request",
+     "workflow",
+     "reasons"
+    ],
+    "title": "Resolved",
+    "type": "object"
+   },
+   "Scan": {
+    "description": "What to scan: a preset, or a request, or a preset with a request that takes its place.\n\nPages go into `document` if it is given, else into a new one. A preview makes no document.",
+    "properties": {
+     "device": {
+      "title": "Device",
+      "type": "string"
+     },
+     "document": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Document"
+     },
+     "name": {
+      "default": "",
+      "maxLength": 200,
+      "title": "Name",
+      "type": "string"
+     },
+     "preset": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Preset"
+     },
+     "queue": {
+      "default": false,
+      "description": "Wait for a busy device instead of being refused",
+      "title": "Queue",
+      "type": "boolean"
+     },
+     "recipe": {
+      "$ref": "#/components/schemas/RecipeChoice"
+     },
+     "request": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ScanRequest"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "workflow": {
+      "anyOf": [
+       {
+        "enum": [
+         "scan",
+         "preview",
+         "batch",
+         "duplex",
+         "manual_duplex",
+         "photo_split"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Left out, it follows from the preset or the source",
+      "title": "Workflow"
+     }
+    },
+    "required": [
+     "device"
+    ],
+    "title": "Scan",
+    "type": "object"
+   },
+   "ScanRequest": {
+    "additionalProperties": false,
+    "description": "What is asked of a device, in neutral terms. `regions` empty means the source's full area.",
+    "properties": {
+     "adjustments": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/OptionValue"
+      },
+      "title": "Adjustments",
+      "type": "object"
+     },
+     "bits": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Bits"
+     },
+     "color": {
+      "$ref": "#/components/schemas/ColorMode"
+     },
+     "extras": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/OptionValue"
+      },
+      "title": "Extras",
+      "type": "object"
+     },
+     "format": {
+      "title": "Format",
+      "type": "string"
+     },
+     "regions": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/Region"
+      },
+      "title": "Regions",
+      "type": "array"
+     },
+     "resolution": {
+      "$ref": "#/components/schemas/Resolution"
+     },
+     "source": {
+      "title": "Source",
+      "type": "string"
+     }
+    },
+    "required": [
+     "source",
+     "color",
+     "resolution",
+     "format"
+    ],
+    "title": "ScanRequest",
+    "type": "object"
+   },
+   "SettingProfile": {
+    "additionalProperties": false,
+    "description": "Colours, formats and resolutions that a source supports together, in any combination.\n\nA device whose resolutions depend on the colour mode, say, declares one profile for each.",
+    "properties": {
+     "colors": {
+      "items": {
+       "$ref": "#/components/schemas/Color"
+      },
+      "minItems": 1,
+      "title": "Colors",
+      "type": "array"
+     },
+     "formats": {
+      "items": {
+       "$ref": "#/components/schemas/Format"
+      },
+      "minItems": 1,
+      "title": "Formats",
+      "type": "array"
+     },
+     "resolutions": {
+      "$ref": "#/components/schemas/Resolutions"
+     }
+    },
+    "required": [
+     "colors",
+     "formats",
+     "resolutions"
+    ],
+    "title": "SettingProfile",
+    "type": "object"
+   },
+   "Size": {
+    "additionalProperties": false,
+    "properties": {
+     "height": {
+      "exclusiveMinimum": 0.0,
+      "title": "Height",
+      "type": "number"
+     },
+     "width": {
+      "exclusiveMinimum": 0.0,
+      "title": "Width",
+      "type": "number"
+     }
+    },
+    "required": [
+     "width",
+     "height"
+    ],
+    "title": "Size",
+    "type": "object"
+   },
+   "SourceCapabilities": {
+    "additionalProperties": false,
+    "description": "What one input source can do. `name` is an open set; the constants above are the usual ones.",
+    "properties": {
+     "adjustments": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/Option"
+      },
+      "title": "Adjustments",
+      "type": "array"
+     },
+     "capacity": {
+      "anyOf": [
+       {
+        "exclusiveMinimum": 0.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Capacity"
+     },
+     "duplex": {
+      "default": false,
+      "title": "Duplex",
+      "type": "boolean"
+     },
+     "maximum": {
+      "$ref": "#/components/schemas/Size"
+     },
+     "minimum": {
+      "$ref": "#/components/schemas/Size"
+     },
+     "multi_page": {
+      "title": "Multi Page",
+      "type": "boolean"
+     },
+     "name": {
+      "minLength": 1,
+      "title": "Name",
+      "type": "string"
+     },
+     "profiles": {
+      "items": {
+       "$ref": "#/components/schemas/SettingProfile"
+      },
+      "minItems": 1,
+      "title": "Profiles",
+      "type": "array"
+     },
+     "title": {
+      "default": "",
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "name",
+     "multi_page",
+     "maximum",
+     "minimum",
+     "profiles"
+    ],
+    "title": "SourceCapabilities",
+    "type": "object"
+   },
+   "Split": {
+    "properties": {
+     "name": {
+      "default": "",
+      "title": "Name",
+      "type": "string"
+     },
+     "photos": {
+      "anyOf": [
+       {
+        "items": {
+         "$ref": "#/components/schemas/Photo"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Photos"
+     }
+    },
+    "title": "Split",
+    "type": "object"
+   },
+   "Stage": {
+    "additionalProperties": false,
+    "description": "Subclasses set `stage` to a literal name and register with `@stage`.",
+    "properties": {
+     "enabled": {
+      "default": true,
+      "description": "Whether the stage runs",
+      "title": "Enabled",
+      "type": "boolean"
+     },
+     "stage": {
+      "title": "Stage",
+      "type": "string"
+     }
+    },
+    "required": [
+     "stage"
+    ],
+    "title": "Stage",
+    "type": "object"
+   },
+   "StageInfo": {
+    "properties": {
+     "description": {
+      "title": "Description",
+      "type": "string"
+     },
+     "group": {
+      "title": "Group",
+      "type": "string"
+     },
+     "parameters": {
+      "additionalProperties": true,
+      "title": "Parameters",
+      "type": "object"
+     },
+     "stage": {
+      "title": "Stage",
+      "type": "string"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "stage",
+     "group",
+     "version",
+     "description",
+     "parameters"
+    ],
+    "title": "StageInfo",
+    "type": "object"
+   },
+   "StageReport": {
+    "additionalProperties": false,
+    "description": "What a stage did. `code` is a stable word for anything but plain success.",
+    "properties": {
+     "code": {
+      "default": "",
+      "title": "Code",
+      "type": "string"
+     },
+     "details": {
+      "additionalProperties": true,
+      "title": "Details",
+      "type": "object"
+     },
+     "outcome": {
+      "$ref": "#/components/schemas/Outcome"
+     },
+     "stage": {
+      "title": "Stage",
+      "type": "string"
+     }
+    },
+    "required": [
+     "stage",
+     "outcome"
+    ],
+    "title": "StageReport",
+    "type": "object"
+   },
+   "Steps": {
+    "additionalProperties": false,
+    "description": "An inclusive integer range with a step.",
+    "properties": {
+     "maximum": {
+      "exclusiveMinimum": 0.0,
+      "title": "Maximum",
+      "type": "integer"
+     },
+     "minimum": {
+      "exclusiveMinimum": 0.0,
+      "title": "Minimum",
+      "type": "integer"
+     },
+     "step": {
+      "default": 1,
+      "exclusiveMinimum": 0.0,
+      "title": "Step",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "minimum",
+     "maximum"
+    ],
+    "title": "Steps",
+    "type": "object"
+   },
+   "Unresolvable": {
+    "additionalProperties": false,
+    "properties": {
+     "closest": {
+      "$ref": "#/components/schemas/ScanRequest"
+     },
+     "code": {
+      "$ref": "#/components/schemas/Rejection",
+      "default": "preset_unresolvable"
+     },
+     "preset": {
+      "title": "Preset",
+      "type": "string"
+     },
+     "problems": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/Problem"
+      },
+      "title": "Problems",
+      "type": "array"
+     },
+     "reasons": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Reasons",
+      "type": "array"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "preset",
+     "version",
+     "reasons",
+     "closest"
+    ],
+    "title": "Unresolvable",
+    "type": "object"
+   },
+   "Validation": {
+    "properties": {
+     "problems": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/Problem"
+      },
+      "title": "Problems",
+      "type": "array"
+     },
+     "request": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ScanRequest"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "title": "Validation",
+    "type": "object"
+   },
+   "Wishes": {
+    "description": "What is already decided about a scan. The rest is chosen to fit it.",
+    "properties": {
+     "color": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ColorMode"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "format": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Format"
+     },
+     "resolution": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Resolution"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "source": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Source"
+     }
+    },
+    "title": "Wishes",
+    "type": "object"
+   },
+   "WorkflowInfo": {
+    "additionalProperties": false,
+    "properties": {
+     "available": {
+      "title": "Available",
+      "type": "boolean"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "needs": {
+      "default": "",
+      "title": "Needs",
+      "type": "string"
+     },
+     "sources": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Sources",
+      "type": "array"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "name",
+     "title",
+     "sources",
+     "available"
+    ],
+    "title": "WorkflowInfo",
+    "type": "object"
+   }
+  }
+ },
+ "info": {
+  "description": "Scan with any supported scanner. Every failure has the body `ErrorEnvelope`.",
+  "title": "zxanner",
+  "version": "0"
+ },
+ "openapi": "3.1.0",
+ "paths": {
+  "/api/backends": {
+   "get": {
+    "operationId": "list_backends_api_backends_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/BackendInfo"
+         },
+         "title": "Response List Backends Api Backends Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "4XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "Refused"
+     },
+     "5XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "The device or the service failed"
+     }
+    },
+    "summary": "List Backends",
+    "tags": [
+     "devices"
+    ]
+   }
+  },
+  "/api/destinations": {
+   "get": {
+    "description": "The configured destinations, the default first.",
+    "operationId": "list_destinations_api_destinations_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "type": "string"
+         },
+         "title": "Response List Destinations Api Destinations Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "4XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "Refused"
+     },
+     "5XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "The device or the service failed"
+     }
+    },
+    "summary": "List Destinations",
+    "tags": [
+     "documents"
+    ]
+   }
+  },
+  "/api/devices": {
+   "get": {
+    "description": "Devices found, connected to, or known from before.",
+    "operationId": "list_devices_api_devices_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DeviceList"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "4XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "Refused"
+     },
+     "5XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "The device or the service failed"
+     }
+    },
+    "summary": "List Devices",
+    "tags": [
+     "devices"
+    ]
+   }
+  },
+  "/api/devices/connect": {
+   "post": {
+    "description": "Reaches a device at an address, and keeps it.",
+    "operationId": "connect_api_devices_connect_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/Connect"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DeviceDescriptor"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "4XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "Refused"
+     },
+     "5XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "The device or the service failed"
+     }
+    },
+    "summary": "Connect",
+    "tags": [
+     "devices"
+    ]
+   }
+  },
+  "/api/devices/discover": {
+   "post": {
+    "description": "Looks for devices on the network.",
+    "operationId": "discover_api_devices_discover_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/Discover"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DeviceList"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "4XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "Refused"
+     },
+     "5XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "The device or the service failed"
+     }
+    },
+    "summary": "Discover",
+    "tags": [
+     "devices"
+    ]
+   }
+  },
+  "/api/devices/{id}/capabilities": {
+   "get": {
+    "operationId": "capabilities_api_devices__id__capabilities_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "title": "Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Capabilities"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "4XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "Refused"
+     },
+     "5XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "The device or the service failed"
+     }
+    },
+    "summary": "Capabilities",
+    "tags": [
+     "devices"
+    ]
+   }
+  },
+  "/api/devices/{id}/preview": {
+   "get": {
+    "description": "The request for a preview of the glass, or null on a device without a flatbed.",
+    "operationId": "suggest_preview_api_devices__id__preview_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "title": "Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "anyOf": [
+          {
+           "$ref": "#/components/schemas/ScanRequest"
+          },
+          {
+           "type": "null"
+          }
+         ],
+         "title": "Response Suggest Preview Api Devices  Id  Preview Get"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "4XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "Refused"
+     },
+     "5XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "The device or the service failed"
+     }
+    },
+    "summary": "Suggest Preview",
+    "tags": [
+     "devices"
+    ]
+   }
+  },
+  "/api/devices/{id}/status": {
+   "get": {
+    "operationId": "status_api_devices__id__status_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "title": "Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DeviceStatus"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "4XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "Refused"
+     },
+     "5XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "The device or the service failed"
+     }
+    },
+    "summary": "Status",
+    "tags": [
+     "devices"
+    ]
+   }
+  },
+  "/api/devices/{id}/suggest": {
+   "post": {
+    "description": "A request that keeps what is given and fills in the rest from what the device declares.",
+    "operationId": "suggest_request_api_devices__id__suggest_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "title": "Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/Wishes"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ScanRequest"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "4XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "Refused"
+     },
+     "5XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "The device or the service failed"
+     }
+    },
+    "summary": "Suggest Request",
+    "tags": [
+     "devices"
+    ]
+   }
+  },
+  "/api/devices/{id}/validate": {
+   "post": {
+    "description": "Whether the device can do a request, without sending it.",
+    "operationId": "validate_request_api_devices__id__validate_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "title": "Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ScanRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Validation"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "4XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "Refused"
+     },
+     "5XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "The device or the service failed"
+     }
+    },
+    "summary": "Validate Request",
+    "tags": [
+     "devices"
+    ]
+   }
+  },
+  "/api/devices/{id}/workflows": {
+   "get": {
+    "description": "Every workflow, with what is missing for those the device does not allow.",
+    "operationId": "device_workflows_api_devices__id__workflows_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "title": "Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/WorkflowInfo"
+         },
+         "title": "Response Device Workflows Api Devices  Id  Workflows Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "4XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "Refused"
+     },
+     "5XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "The device or the service failed"
+     }
+    },
+    "summary": "Device Workflows",
+    "tags": [
+     "devices"
+    ]
+   }
+  },
+  "/api/documents": {
+   "get": {
+    "description": "The last changed first.",
+    "operationId": "list_documents_api_documents_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/Document"
+         },
+         "title": "Response List Documents Api Documents Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "4XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "Refused"
+     },
+     "5XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "The device or the service failed"
+     }
+    },
+    "summary": "List Documents",
+    "tags": [
+     "documents"
+    ]
+   },
+   "post": {
+    "operationId": "create_document_api_documents_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/NewDocument"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Document"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "4XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "Refused"
+     },
+     "5XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "The device or the service failed"
+     }
+    },
+    "summary": "Create Document",
+    "tags": [
+     "documents"
+    ]
+   }
+  },
+  "/api/documents/{id}": {
+   "delete": {
+    "description": "Forgets the document. Its pages' masters stay until `zx maintenance delete-unused`.",
+    "operationId": "delete_document_api_documents__id__delete",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "title": "Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "4XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "Refused"
+     },
+     "5XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "The device or the service failed"
+     }
+    },
+    "summary": "Delete Document",
+    "tags": [
+     "documents"
+    ]
+   },
+   "get": {
+    "operationId": "get_document_api_documents__id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "title": "Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Document"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "4XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "Refused"
+     },
+     "5XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "The device or the service failed"
+     }
+    },
+    "summary": "Get Document",
+    "tags": [
+     "documents"
+    ]
+   },
+   "patch": {
+    "description": "Reorders, turns, removes or renames. The masters are never touched.",
+    "operationId": "change_document_api_documents__id__patch",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "title": "Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DocumentChange"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Document"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "4XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "Refused"
+     },
+     "5XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "The device or the service failed"
+     }
+    },
+    "summary": "Change Document",
+    "tags": [
+     "documents"
+    ]
+   }
+  },
+  "/api/documents/{id}/export": {
+   "post": {
+    "description": "Makes the files, to download and, if a destination is given, to leave there.",
+    "operationId": "export_document_api_documents__id__export_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "title": "Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ExportRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Exported"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "4XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "Refused"
+     },
+     "5XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "The device or the service failed"
+     }
+    },
+    "summary": "Export Document",
+    "tags": [
+     "documents"
+    ]
+   }
+  },
+  "/api/documents/{id}/finish-duplex": {
+   "post": {
+    "description": "Puts fronts and backs together, or answers `duplex_count_mismatch` with both counts.",
+    "operationId": "put_sides_together_api_documents__id__finish_duplex_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "title": "Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/FinishDuplex"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Document"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "4XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "Refused"
+     },
+     "5XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "The device or the service failed"
+     }
+    },
+    "summary": "Put Sides Together",
+    "tags": [
+     "documents",
+     "duplex"
+    ]
+   }
+  },
+  "/api/documents/{id}/turn-over": {
+   "post": {
+    "description": "The stack has been turned over: the next scan into this document is its backs. Backs scanned\nbefore are forgotten.",
+    "operationId": "stack_turned_api_documents__id__turn_over_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "title": "Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Document"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "4XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "Refused"
+     },
+     "5XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "The device or the service failed"
+     }
+    },
+    "summary": "Stack Turned",
+    "tags": [
+     "documents",
+     "duplex"
+    ]
+   }
+  },
+  "/api/exports/{id}/{number}": {
+   "get": {
+    "operationId": "download_api_exports__id___number__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "title": "Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "number",
+      "required": true,
+      "schema": {
+       "title": "Number",
+       "type": "integer"
+      }
+     },
+     {
+      "description": "Show it rather than save it",
+      "in": "query",
+      "name": "inline",
+      "required": false,
+      "schema": {
+       "default": false,
+       "description": "Show it rather than save it",
+       "title": "Inline",
+       "type": "boolean"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response"
+     },
+     "4XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "Refused"
+     },
+     "5XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "The device or the service failed"
+     }
+    },
+    "summary": "Download",
+    "tags": [
+     "documents"
+    ]
+   }
+  },
+  "/api/health": {
+   "get": {
+    "operationId": "health_api_health_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Health"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "4XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "Refused"
+     },
+     "5XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "The device or the service failed"
+     }
+    },
+    "summary": "Health",
+    "tags": [
+     "service"
+    ]
+   }
+  },
+  "/api/jobs": {
+   "get": {
+    "description": "The latest jobs first.",
+    "operationId": "list_jobs_api_jobs_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "limit",
+      "required": false,
+      "schema": {
+       "default": 50,
+       "maximum": 1000,
+       "minimum": 1,
+       "title": "Limit",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/JobRecord"
+         },
+         "title": "Response List Jobs Api Jobs Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "4XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "Refused"
+     },
+     "5XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "The device or the service failed"
+     }
+    },
+    "summary": "List Jobs",
+    "tags": [
+     "scans"
+    ]
+   }
+  },
+  "/api/jobs/{id}": {
+   "delete": {
+    "description": "Cancels a job on the device too, and answers once it has ended. Its pages are kept.",
+    "operationId": "cancel_job_api_jobs__id__delete",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "title": "Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/JobRecord"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "4XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "Refused"
+     },
+     "5XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "The device or the service failed"
+     }
+    },
+    "summary": "Cancel Job",
+    "tags": [
+     "scans"
+    ]
+   },
+   "get": {
+    "operationId": "get_job_api_jobs__id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "title": "Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/JobView"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "4XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "Refused"
+     },
+     "5XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "The device or the service failed"
+     }
+    },
+    "summary": "Get Job",
+    "tags": [
+     "scans"
+    ]
+   }
+  },
+  "/api/jobs/{id}/events": {
+   "get": {
+    "description": "A job's events as they happen: `state_changed`, `page_received`, `delivery_warning`, `rejected`.\n\nStarts with those that have already happened, or with those after `Last-Event-ID`, and ends with\nthe job.",
+    "operationId": "job_events_api_jobs__id__events_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "title": "Id",
+       "type": "string"
+      }
+     },
+     {
+      "description": "Cancel the job when this connection goes away and stays away",
+      "in": "query",
+      "name": "owner",
+      "required": false,
+      "schema": {
+       "default": false,
+       "description": "Cancel the job when this connection goes away and stays away",
+       "title": "Owner",
+       "type": "boolean"
+      }
+     },
+     {
+      "in": "header",
+      "name": "last-event-id",
+      "required": false,
+      "schema": {
+       "default": 0,
+       "minimum": 0,
+       "title": "Last-Event-Id",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "text/event-stream": {}
+      },
+      "description": "Server-sent events"
+     },
+     "4XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "Refused"
+     },
+     "5XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "The device or the service failed"
+     }
+    },
+    "summary": "Job Events",
+    "tags": [
+     "scans"
+    ]
+   }
+  },
+  "/api/jobs/{id}/resume": {
+   "post": {
+    "description": "Goes on with a batch that a jam, an empty feeder or an open cover stopped, in the same\ndocument.",
+    "operationId": "resume_job_api_jobs__id__resume_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "title": "Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "202": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/JobRecord"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "4XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "Refused"
+     },
+     "5XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "The device or the service failed"
+     }
+    },
+    "summary": "Resume Job",
+    "tags": [
+     "scans"
+    ]
+   }
+  },
+  "/api/pages/{id}": {
+   "get": {
+    "operationId": "get_page_api_pages__id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "title": "Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PageRecord"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "4XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "Refused"
+     },
+     "5XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "The device or the service failed"
+     }
+    },
+    "summary": "Get Page",
+    "tags": [
+     "pages"
+    ]
+   }
+  },
+  "/api/pages/{id}/master": {
+   "get": {
+    "operationId": "get_master_api_pages__id__master_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "title": "Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "*/*": {}
+      },
+      "description": "Exactly what the device delivered"
+     },
+     "4XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "Refused"
+     },
+     "5XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "The device or the service failed"
+     }
+    },
+    "summary": "Get Master",
+    "tags": [
+     "pages"
+    ]
+   }
+  },
+  "/api/pages/{id}/photos": {
+   "get": {
+    "description": "Where photos lie on a page, for a person to check before it is split.",
+    "operationId": "detect_photos_api_pages__id__photos_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "title": "Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/Photo"
+         },
+         "title": "Response Detect Photos Api Pages  Id  Photos Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "4XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "Refused"
+     },
+     "5XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "The device or the service failed"
+     }
+    },
+    "summary": "Detect Photos",
+    "tags": [
+     "pages"
+    ]
+   }
+  },
+  "/api/pages/{id}/render": {
+   "get": {
+    "description": "The page through a recipe. The ETag is the hash of the master and the recipe.",
+    "operationId": "render_page_api_pages__id__render_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "title": "Id",
+       "type": "string"
+      }
+     },
+     {
+      "description": "As name or name@version",
+      "in": "query",
+      "name": "recipe",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "As name or name@version",
+       "title": "Recipe"
+      }
+     },
+     {
+      "description": "Clockwise",
+      "in": "query",
+      "name": "rotate",
+      "required": false,
+      "schema": {
+       "default": 0,
+       "description": "Clockwise",
+       "maximum": 270,
+       "minimum": 0,
+       "multipleOf": 90,
+       "title": "Rotate",
+       "type": "integer"
+      }
+     },
+     {
+      "description": "A reduced proxy: no side longer than this many pixels",
+      "in": "query",
+      "name": "longest",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maximum": 8000,
+         "minimum": 16,
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "A reduced proxy: no side longer than this many pixels",
+       "title": "Longest"
+      }
+     },
+     {
+      "in": "header",
+      "name": "if-none-match",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "If-None-Match"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "image/png": {}
+      },
+      "description": "The page as PNG"
+     },
+     "4XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "Refused"
+     },
+     "5XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "The device or the service failed"
+     }
+    },
+    "summary": "Render Page",
+    "tags": [
+     "pages"
+    ]
+   },
+   "post": {
+    "description": "Runs a recipe, saved or not, and says what each stage did. The image is fetched apart.",
+    "operationId": "try_recipe_api_pages__id__render_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "title": "Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/Render"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RenderReport"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "4XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "Refused"
+     },
+     "5XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "The device or the service failed"
+     }
+    },
+    "summary": "Try Recipe",
+    "tags": [
+     "pages"
+    ]
+   }
+  },
+  "/api/pages/{id}/split": {
+   "post": {
+    "description": "A document with a page for each photo, found on the page or given.",
+    "operationId": "split_page_api_pages__id__split_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "title": "Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/Split"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Document"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "4XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "Refused"
+     },
+     "5XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "The device or the service failed"
+     }
+    },
+    "summary": "Split Page",
+    "tags": [
+     "pages"
+    ]
+   }
+  },
+  "/api/presets": {
+   "get": {
+    "operationId": "list_presets_api_presets_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/PresetInfo"
+         },
+         "title": "Response List Presets Api Presets Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "4XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "Refused"
+     },
+     "5XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "The device or the service failed"
+     }
+    },
+    "summary": "List Presets",
+    "tags": [
+     "presets"
+    ]
+   }
+  },
+  "/api/presets/{name}": {
+   "delete": {
+    "description": "Removes one's own preset. A built-in one of the same name shows again.",
+    "operationId": "delete_preset_api_presets__name__delete",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "name",
+      "required": true,
+      "schema": {
+       "title": "Name",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "4XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "Refused"
+     },
+     "5XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "The device or the service failed"
+     }
+    },
+    "summary": "Delete Preset",
+    "tags": [
+     "presets"
+    ]
+   },
+   "get": {
+    "operationId": "get_preset_api_presets__name__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "name",
+      "required": true,
+      "schema": {
+       "title": "Name",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PresetInfo"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "4XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "Refused"
+     },
+     "5XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "The device or the service failed"
+     }
+    },
+    "summary": "Get Preset",
+    "tags": [
+     "presets"
+    ]
+   },
+   "put": {
+    "description": "Saves a preset as the next version of its name.",
+    "operationId": "save_preset_api_presets__name__put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "name",
+      "required": true,
+      "schema": {
+       "maxLength": 80,
+       "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+       "title": "Name",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PresetBody"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Preset"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "4XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "Refused"
+     },
+     "5XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "The device or the service failed"
+     }
+    },
+    "summary": "Save Preset",
+    "tags": [
+     "presets"
+    ]
+   }
+  },
+  "/api/presets/{name}/resolve": {
+   "post": {
+    "description": "What a preset comes to on a device, without scanning.",
+    "operationId": "resolve_preset_api_presets__name__resolve_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "name",
+      "required": true,
+      "schema": {
+       "title": "Name",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "device",
+      "required": true,
+      "schema": {
+       "title": "Device",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "anyOf": [
+          {
+           "$ref": "#/components/schemas/Resolved"
+          },
+          {
+           "$ref": "#/components/schemas/Unresolvable"
+          }
+         ],
+         "title": "Response Resolve Preset Api Presets  Name  Resolve Post"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "4XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "Refused"
+     },
+     "5XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "The device or the service failed"
+     }
+    },
+    "summary": "Resolve Preset",
+    "tags": [
+     "scans",
+     "presets"
+    ]
+   }
+  },
+  "/api/recipes": {
+   "get": {
+    "description": "Every version, by name and then newest first.",
+    "operationId": "list_recipes_api_recipes_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/Recipe"
+         },
+         "title": "Response List Recipes Api Recipes Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "4XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "Refused"
+     },
+     "5XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "The device or the service failed"
+     }
+    },
+    "summary": "List Recipes",
+    "tags": [
+     "recipes"
+    ]
+   }
+  },
+  "/api/recipes/{name}": {
+   "put": {
+    "description": "Saves a recipe as the next version of its name. Earlier versions stay as they are.",
+    "operationId": "save_recipe_api_recipes__name__put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "name",
+      "required": true,
+      "schema": {
+       "maxLength": 80,
+       "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+       "title": "Name",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RecipeBody"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Recipe"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "4XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "Refused"
+     },
+     "5XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "The device or the service failed"
+     }
+    },
+    "summary": "Save Recipe",
+    "tags": [
+     "recipes"
+    ]
+   }
+  },
+  "/api/renders/{digest}": {
+   "get": {
+    "description": "An image that `POST /pages/{id}/render` made. The cache may have been emptied since.",
+    "operationId": "get_render_api_renders__digest__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "digest",
+      "required": true,
+      "schema": {
+       "title": "Digest",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "image/png": {}
+      },
+      "description": "The page as PNG"
+     },
+     "4XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "Refused"
+     },
+     "5XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "The device or the service failed"
+     }
+    },
+    "summary": "Get Render",
+    "tags": [
+     "pages"
+    ]
+   }
+  },
+  "/api/scans": {
+   "post": {
+    "description": "Starts a scan. What the device cannot do is refused here, before anything is sent.",
+    "operationId": "scan_api_scans_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/Scan"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "202": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Accepted"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "4XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "Refused"
+     },
+     "5XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "The device or the service failed"
+     }
+    },
+    "summary": "Scan",
+    "tags": [
+     "scans"
+    ]
+   }
+  },
+  "/api/stages": {
+   "get": {
+    "description": "The stages a recipe can be made of.",
+    "operationId": "list_stages_api_stages_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/StageInfo"
+         },
+         "title": "Response List Stages Api Stages Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "4XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "Refused"
+     },
+     "5XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "The device or the service failed"
+     }
+    },
+    "summary": "List Stages",
+    "tags": [
+     "recipes"
+    ]
+   }
+  }
+ }
+}

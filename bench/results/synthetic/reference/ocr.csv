@@ -1,0 +1,10 @@
+page,language,characters,errors,accuracy,tesseract
+en-clean,en,511,0,1.0,5.5.5
+en-small,en,511,0,1.0,5.5.5
+en-worn,en,511,0,1.0,5.5.5
+de-clean,de,487,0,1.0,5.5.5
+de-small,de,487,0,1.0,5.5.5
+de-worn,de,487,0,1.0,5.5.5
+pl-clean,pl,485,0,1.0,5.5.5
+pl-small,pl,485,0,1.0,5.5.5
+pl-worn,pl,485,0,1.0,5.5.5
