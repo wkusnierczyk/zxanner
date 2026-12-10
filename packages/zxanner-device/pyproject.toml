@@ -1,6 +1,6 @@
 [project]
 name = "zxanner-device"
-version = "0.3.0.dev0"
+version = "0.3.0"
 description = "Backend-neutral scanner device layer for zxanner"
 requires-python = ">=3.12"
 dependencies = ["pydantic>=2.9", "pyyaml>=6"]
