@@ -3,6 +3,7 @@ import type { Capabilities, Option, OptionValue, Problem, ScanRequest, Source } 
 import { describe as describeRegion } from "../lib/regions";
 import { applyFix, colors, formats, resolutionList, resolutionRange, same } from "../lib/settings";
 import { dpi, formatName, modeName, plain } from "../lib/text";
+import { NumberInput } from "./NumberInput";
 import { OptionControl } from "./OptionControl";
 
 /** Every setting the chosen source declares, and nothing else. */
@@ -82,15 +83,14 @@ export function SettingsPanel({
               )}
             </select>
           ) : (
-            <input
-              type="number"
+            <NumberInput
               min={range.min}
               max={range.max}
               step={range.step}
               value={request.resolution.x}
-              onChange={(e) => {
-                const value = e.target.valueAsNumber;
-                if (value > 0) onChange({ ...request, resolution: { x: value, y: value } });
+              onChange={(value) => {
+                const each = Math.round(value);
+                if (each > 0) onChange({ ...request, resolution: { x: each, y: each } });
               }}
               aria-describedby={`${id}-range`}
             />

@@ -10,9 +10,11 @@ import type {
   Workflow,
 } from "../api/types";
 import { DevicePicker } from "../components/DevicePicker";
+import { DuplexGuide } from "../components/DuplexGuide";
 import { ErrorNotice } from "../components/ErrorNotice";
 import { JobCard } from "../components/JobCard";
 import { PageStrip } from "../components/PageStrip";
+import { PhotoReview } from "../components/PhotoReview";
 import { PreviewCanvas } from "../components/PreviewCanvas";
 import { SettingsPanel } from "../components/SettingsPanel";
 import { useAction, useLoaded, useStored } from "../lib/hooks";
@@ -93,7 +95,8 @@ function ScanForm({
   const [answer, setAnswer] = useState<Resolved | Unresolvable | null>(null);
   const [name, setName] = useState("");
   const [preview, setPreview] = useState<{ job: string; page: string | null } | null>(null);
-  const [documentId, setDocumentId] = useState<string | null>(null);
+  /** The document of the last scan, and whether photos are still to be picked from it. */
+  const [result, setResult] = useState<{ id: string; photos: boolean } | null>(null);
   const [shownJobs, setShownJobs] = useState<string[]>([]);
   const choosing = useAction();
   const starting = useAction();
@@ -159,7 +162,8 @@ function ScanForm({
         name,
         ...(preset ? { preset } : {}),
       });
-      setDocumentId(accepted.document?.id ?? null);
+      const { document } = accepted;
+      setResult(document ? { id: document.id, photos: workflow === "photo_split" } : null);
       setShownJobs(accepted.jobs.map((job) => job.id));
     });
 
@@ -245,19 +249,6 @@ function ScanForm({
         </button>
       </section>
       <div className="stack results">
-        {source && request && !source.multi_page ? (
-          <PreviewCanvas
-            source={source}
-            page={previewPage}
-            regions={request.regions}
-            busy={busy || starting.busy}
-            onPreview={lookFirst}
-            onChange={(regions) => setRequest({ ...request, regions })}
-          />
-        ) : null}
-        {previewJob && previewJob.job.state !== "completed" ? (
-          <JobCard tracked={previewJob} />
-        ) : null}
         {tracked.map((each) => (
           <JobCard
             key={each.job.id}
@@ -271,28 +262,92 @@ function ScanForm({
             }
           />
         ))}
-        {documentId ? (
-          <Result id={documentId} done={tracked.every(({ job }) => hasEnded(job.state))} />
+        {result ? (
+          <Result
+            key={result.id}
+            id={result.id}
+            done={tracked.every(({ job }) => hasEnded(job.state))}
+            photos={result.photos}
+            device={device}
+            onStarted={setShownJobs}
+            onReplaced={(id) => setResult({ id, photos: false })}
+          />
+        ) : null}
+        {source && request && !source.multi_page ? (
+          <PreviewCanvas
+            source={source}
+            page={previewPage}
+            regions={request.regions}
+            busy={busy || starting.busy}
+            onPreview={lookFirst}
+            onChange={(regions) => setRequest({ ...request, regions })}
+          />
+        ) : null}
+        {previewJob && previewJob.job.state !== "completed" ? (
+          <JobCard tracked={previewJob} />
         ) : null}
       </div>
     </>
   );
 }
 
-/** The document that a scan goes into, growing as pages arrive. */
-function Result({ id, done }: { id: string; done: boolean }) {
-  const { news } = useJobs();
+/** The document that a scan goes into, growing as pages arrive, with the steps its workflow still has. */
+function Result({
+  id,
+  done,
+  photos,
+  device,
+  onStarted,
+  onReplaced,
+}: {
+  id: string;
+  done: boolean;
+  photos: boolean;
+  device: string;
+  onStarted: (jobs: string[]) => void;
+  onReplaced: (document: string) => void;
+}) {
+  const { news, jobs } = useJobs();
   const document = useLoaded(id, () => api.document(id));
   const { reload } = document;
   useEffect(() => {
     if (news) reload();
   }, [news, reload]);
-  if (!document.data?.pages.length) return null;
+  if (!document.data) return null;
+  const { name, pages, duplex } = document.data;
+  // The backs are scanned as the fronts were, whatever the form says by now.
+  const request = jobs.findLast(({ job }) => job.document === id)?.job.request;
+  const [first] = pages;
+  if (duplex && request) {
+    return (
+      <DuplexGuide
+        document={document.data}
+        device={device}
+        request={request}
+        onChange={document.set}
+        onStarted={onStarted}
+      />
+    );
+  }
+  if (!first) return null;
+  if (photos && done) {
+    return (
+      <PhotoReview
+        page={first.page}
+        name={name}
+        onSplit={(made) => {
+          onReplaced(made);
+          // The whole scan was only a step on the way; its page is kept by the new document.
+          void api.deleteDocument(id).catch(() => undefined);
+        }}
+      />
+    );
+  }
   return (
     <section className="card stack" aria-label="Scanned pages">
       <div className="row">
-        <h2>{document.data.name ? document.data.name : "Scanned pages"}</h2>
-        <span className="soft">{count(document.data.pages.length, "page")}</span>
+        <h2>{name ? name : "Scanned pages"}</h2>
+        <span className="soft">{count(pages.length, "page")}</span>
         {done ? (
           <a className="button" href={`#/documents/${id}`}>
             Edit and export

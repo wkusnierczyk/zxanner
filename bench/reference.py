@@ -16,6 +16,7 @@ import cv2
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 from zxanner_core.raster import Pixels, Raster
+from zxanner_core.stages.geometry import turn
 
 FONTS: Final = Path(__file__).parent / "fonts"
 SEED: Final = 20261210
@@ -58,6 +59,8 @@ class Page:
     blank: bool | None = None
     language: str | None = None
     text: str | None = None
+    #: Clockwise, in quarter turns: how the page lies.
+    turned: int | None = None
 
 
 @lru_cache(maxsize=32)
@@ -200,3 +203,17 @@ def text_pages() -> Iterator[Page]:
                 page = turned(page, 1.8)
             raster = sensed(page, 300, generator, noise=7 if worn else 3, shade=0.3 if worn else 0)
             yield Page(f"{language}-{kind}", raster, language=language, text=text)
+
+
+def turned_pages() -> Iterator[Page]:
+    """Each text lying all four ways, at the resolutions documents are scanned at."""
+    generator = np.random.default_rng(SEED + 3)
+    for language, text in PASSAGES.items():
+        for dpi in (150, 200, 300):
+            for points in (8, 11):
+                page = sheet(dpi)
+                write(page, text, dpi, points=points)
+                upright = sensed(page, dpi, generator)
+                for degrees in (0, 90, 180, 270):
+                    name = f"{language}-{dpi}-{points}pt-{degrees}"
+                    yield Page(name, turn(upright, degrees), turned=degrees)

@@ -60,6 +60,9 @@ class Stage(Model):
     #: Part of the hash of everything rendered: goes up when the result changes for the same input.
     version: ClassVar[int] = 1
     group: ClassVar[str] = ""
+    #: Judges the page by detail that a reduced proxy has lost. A preview then runs it, and what comes
+    #: before it, on the whole page, so that the preview and the export cannot disagree.
+    needs_detail: ClassVar[bool] = False
 
     stage: str
     enabled: bool = Field(default=True, description="Whether the stage runs")

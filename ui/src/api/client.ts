@@ -87,7 +87,9 @@ export type DocumentChange = {
   recipe?: Recipe | string | null;
 };
 export type Draft = { stages: Stage[]; description?: string };
-export type PresetBody = Omit<Preset, "name" | "version">;
+export type PresetBody = Omit<Preset, "name" | "version" | "output"> & {
+  output: NonNullable<Preset["output"]>;
+};
 export type Validation = components["schemas"]["Validation"];
 export type Wishes = Partial<components["schemas"]["Wishes"]>;
 

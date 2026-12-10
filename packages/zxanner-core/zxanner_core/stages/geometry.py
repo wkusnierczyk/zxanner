@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any, ClassVar, Literal
+from typing import Any, ClassVar, Final, Literal
 
 import cv2
 import numpy as np
@@ -202,13 +202,20 @@ class Deskew(Stage):
         return Result(rotate_by(raster, -angle), details=found)
 
 
+#: Below this Tesseract is more often wrong than right about upright text, and sure of it: at 100 dpi it
+#: turned straight pages over with a confidence of 10. Measured in `bench/`, figure `orientation_wrong`.
+ORIENT_DPI: Final = 150
+
+
 @stage
 class AutoOrient(Stage):
     """Turn a page that lies on its side or upside down, by its text."""
 
+    version: ClassVar[int] = 2
     group: ClassVar[str] = "geometry"
+    needs_detail: ClassVar[bool] = True
     stage: Literal["auto_orient"] = "auto_orient"
-    confidence: float = Field(default=2, ge=0, description="Below it the page is left as it is")
+    confidence: float = Field(default=3, ge=0, description="Below it the page is left as it is")
 
     def fingerprint(self, context: Context) -> dict[str, Any]:
         # Installing Tesseract must not leave pages as they were cached without it.
@@ -217,6 +224,8 @@ class AutoOrient(Stage):
     def apply(self, raster: Raster, context: Context) -> Result:
         if tesseract.version() is None or "osd" not in tesseract.languages():
             return passed_through(raster, "ocr_unavailable")
+        if min(raster.dpi) < ORIENT_DPI:
+            return unchanged(raster, "resolution_too_low", least=ORIENT_DPI)
         small = raster.scaled(3508)  # A4 at 300 dpi; more does not help it
         grey = Raster(small.grey(), small.dpi)
         dpi = str(round(small.dpi[0]))

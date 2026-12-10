@@ -19,17 +19,19 @@ from zxanner_core import ocr, tesseract
 from zxanner_core.raster import decode
 from zxanner_core.recipe import RecipeBook
 from zxanner_core.render import apply
-from zxanner_core.stages import STAGES, Context
+from zxanner_core.stages import STAGES, Context, Outcome
 from zxanner_core.stages.document import BlankPage, ink
 from zxanner_core.stages.geometry import skew
 
-from bench.reference import Page, blank_pages, geometry_pages, text_pages
+from bench.reference import Page, blank_pages, geometry_pages, text_pages, turned_pages
 
 ROOT: Final = Path(__file__).resolve().parent.parent
 #: The figure, whether it must be at most or at least the bound, and the bound.
 BOUNDS: Final = {
     "deskew_residual_median": ("at most", 0.05),
     "deskew_residual_max": ("at most", 0.15),
+    "orientation_wrong": ("at most", 0.0),
+    "orientation_found": ("at least", 0.85),
     "blank_precision": ("at least", 0.95),
     "blank_recall": ("at least", 0.95),
     "ocr_accuracy_en": ("at least", 0.97),
@@ -60,6 +62,34 @@ def geometry(pages: Iterable[Page]) -> tuple[Rows, dict[str, float]]:
     return rows, {
         "deskew_residual_median": float(np.median(residuals)),
         "deskew_residual_max": float(max(residuals)),
+    }
+
+
+def orientation(pages: Iterable[Page]) -> tuple[Rows, dict[str, float]]:
+    """A page turned the wrong way is worse than one left as it lies, so the two are counted apart."""
+    rows: Rows = []
+    stage = STAGES["auto_orient"]()  # type: ignore[call-arg]
+    for page in pages:
+        assert page.turned is not None
+        result = stage.apply(page.raster, Context())
+        details = result.details or {}
+        by = details.get("degrees", 0) if result.outcome is Outcome.APPLIED else 0
+        left = (page.turned + by) % 360
+        rows.append(
+            {
+                "page": page.name,
+                "lies": page.turned,
+                "turned_by": by,
+                "right": left == 0,
+                "wrong": by != 0 and left != 0,
+                "confidence": details.get("confidence", ""),
+                "said": result.code,
+                "tesseract": tesseract.version(),
+            }
+        )
+    return rows, {
+        "orientation_wrong": sum(row["wrong"] for row in rows) / len(rows),
+        "orientation_found": sum(row["right"] for row in rows) / len(rows),
     }
 
 
@@ -131,7 +161,7 @@ def distance(one: str, two: str) -> int:
 
 
 def labelled(folder: Path) -> Iterator[Page]:
-    """Real scans with `labels.csv`: file, dpi, and any of angle, blank, language, text (a file)."""
+    """Real scans with `labels.csv`: file, dpi, and any of angle, turned, blank, language, text (a file)."""
     kinds = {
         ".png": "image/png",
         ".jpg": "image/jpeg",
@@ -147,6 +177,7 @@ def labelled(folder: Path) -> Iterator[Page]:
                 name=row["file"],
                 raster=decode(path.read_bytes(), kinds[path.suffix.lower()], (dpi, dpi)),
                 angle=float(row["angle"]) if row.get("angle") else None,
+                turned=int(row["turned"]) if row.get("turned") else None,
                 blank=row["blank"].lower() in ("1", "true", "yes") if row.get("blank") else None,
                 language=row.get("language") or None,
                 text=(folder / text).read_text(encoding="utf-8") if text else None,
@@ -164,6 +195,7 @@ def main(arguments: list[str]) -> int:
     figures: dict[str, float] = {}
     sets: tuple[tuple[str, Callable[..., Any], Callable[[], Iterable[Page]], str], ...] = (
         ("geometry", geometry, geometry_pages, "angle"),
+        ("orientation", orientation, turned_pages, "turned"),
         ("blank", blank, blank_pages, "blank"),
         ("ocr", reading, text_pages, "text"),
     )
