@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Self
 
 from zxanner_device.backend import DeviceDescriptor
-from zxanner_device.errors import ScannerError
+from zxanner_device.errors import ErrorCode, ScannerError
 from zxanner_device.manager import DeviceManager
 
 from zxanner_core.config import Config, data_folder, load_config
@@ -64,6 +64,19 @@ class Application:
             else:
                 self.manager.problems.pop(address, None)
         return list(self.manager.devices.values())
+
+    async def ensure(self, id: str) -> DeviceDescriptor:
+        """A device by its id, reached again if it is known from before but not connected."""
+        if id in self.manager.devices:
+            return self.manager.devices[id]
+        for device in self.storage.devices():
+            if device.id == id:
+                found = await self.manager.connect(device.address, device.backend)
+                if found.id == id:
+                    return found
+                message = f"another device answers at {device.address}; discover devices again"
+                raise ScannerError(ErrorCode.UNREACHABLE, message)
+        raise ScannerError(ErrorCode.DEVICE_UNKNOWN, f"no device {id!r} is known")
 
     async def resolve_preset(self, name: str, device: DeviceDescriptor) -> Resolved | Unresolvable:
         capabilities = await self.manager.capabilities(device.id)
