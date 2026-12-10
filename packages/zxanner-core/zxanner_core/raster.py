@@ -102,8 +102,19 @@ def encode_png(raster: Raster) -> bytes:
     if raster.pixels.dtype == np.uint16:
         return _encode_png_16(raster)
     out = io.BytesIO()
-    to_pil(raster).save(out, "PNG", dpi=raster.dpi, compress_level=4)
+    to_pil(raster).save(
+        out, "PNG", dpi=raster.dpi, compress_level=4, icc_profile=embedded_profile(raster)
+    )
     return out.getvalue()
+
+
+def embedded_profile(raster: Raster) -> bytes | None:
+    """What a file has to say about its colours. Those straight from a device have no known meaning."""
+    if raster.space == "device" or not raster.is_color:
+        return None
+    from zxanner_core.stages.color import space_profile
+
+    return space_profile(raster.space)
 
 
 def to_pil(raster: Raster) -> Image.Image:

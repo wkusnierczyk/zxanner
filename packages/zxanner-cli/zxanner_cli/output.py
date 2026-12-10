@@ -9,6 +9,7 @@ from typing import Any
 
 import typer
 from pydantic import BaseModel
+from zxanner_core.color.profile import ProfileReport
 from zxanner_core.preset import Preset, Resolved, Unresolvable
 from zxanner_core.records import Document
 from zxanner_core.stages import StageReport
@@ -135,6 +136,14 @@ def print_preset(preset: Preset) -> None:
         f"  {intent.color.value}, {wish.target} dpi ({wish.tolerance[0]} to {wish.tolerance[1]})"
     )
     typer.echo(f"  format: {intent.format}; recipe: {recipe}; output: {preset.output.format}")
+
+
+def print_profile(report: ProfileReport) -> None:
+    typer.echo(f"{report.source}, made {report.made:%Y-%m-%d}")
+    typer.echo(
+        f"  mean difference (CIEDE2000): {report.before_mean:.2f} before, {report.after_mean:.2f} after"
+    )
+    typer.echo(f"  on colours it has not seen: {report.held_out_mean:.2f}")
 
 
 def print_document(document: Document) -> None:

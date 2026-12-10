@@ -36,6 +36,7 @@ from zxanner_cli.output import (
     print_error,
     print_preset,
     print_problems,
+    print_profile,
     print_refusal,
     print_reports,
     print_resolved,
@@ -55,10 +56,12 @@ app = typer.Typer(
 docs = typer.Typer(no_args_is_help=True, help="Documents that have been scanned.")
 presets = typer.Typer(no_args_is_help=True, help="What a scan can be for.")
 recipes = typer.Typer(no_args_is_help=True, help="What can be done to a page.")
+color = typer.Typer(no_args_is_help=True, help="Colour profiles, one for each source of a scanner.")
 upkeep = typer.Typer(no_args_is_help=True, help="Look after the data directory.")
 app.add_typer(docs, name="docs")
 app.add_typer(presets, name="presets")
 app.add_typer(recipes, name="recipes")
+app.add_typer(color, name="profile")
 app.add_typer(upkeep, name="maintenance")
 
 FORMATS = {"jpeg": "image/jpeg", "jpg": "image/jpeg", "png": "image/png", "tiff": "image/tiff"}
@@ -573,6 +576,60 @@ def recipes_list(json: Json = False) -> None:
         for recipe in found:
             stages = ", ".join(stage.stage for stage in recipe.stages) or "nothing"
             typer.echo(f"{recipe.reference}  {recipe.description}\n  {stages}")
+
+    _run(run)
+
+
+# Colour
+
+
+@color.command("make")
+def profile_make(
+    page: Annotated[str, typer.Argument(help="The page with the scan of the target.")],
+    reference: Annotated[
+        Path,
+        typer.Option("--reference", exists=True, dir_okay=False, help="The target's own file."),
+    ],
+    json: Json = False,
+) -> None:
+    """Make a scanner's colour profile from a scan of an IT8.7/2 target.
+
+    Scan the target in colour with every adjustment left alone, then give its page here. The recipe stage
+    `color_profile` uses the profile from then on, for pages of the same scanner and source.
+    """
+    text = reference.read_text(encoding="utf-8", errors="replace")
+
+    async def run(session: Session) -> None:
+        report = await session.make_profile(page, text)
+        emit_json(report) if json else print_profile(report)
+
+    _run(run, quiet=json)
+
+
+@color.command("list")
+def profile_list(device: Device, timeout: Timeout = 3, json: Json = False) -> None:
+    """Show a scanner's profiles, and how good they are."""
+
+    async def run(session: Session) -> None:
+        found = await session.profiles((await session.device(device, timeout)).id)
+        if json:
+            emit_json(found)
+        for report in found if not json else []:
+            print_profile(report)
+
+    _run(run)
+
+
+@color.command("delete")
+def profile_delete(
+    device: Device,
+    source: Annotated[str, typer.Argument(help="Such as flatbed.")],
+    timeout: Timeout = 3,
+) -> None:
+    """Remove a profile. Its measurements stay on record."""
+
+    async def run(session: Session) -> None:
+        await session.delete_profile((await session.device(device, timeout)).id, source)
 
     _run(run)
 

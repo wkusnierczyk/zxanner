@@ -54,6 +54,13 @@ Tesseract installed, it says so and leaves the page as it is.
 **Export** makes a PDF, PDF/A, TIFF, PNG or JPEG to download, and can leave a copy at one of the destinations
 in the service's configuration. Give languages (`pl, de, en`) for a PDF that can be searched.
 
+## True colours
+
+A scanner sees colours in its own way. With an IT8.7/2 colour target, a card with 264 patches that comes with a
+file of what each one measures, zxanner can learn how yours differs. Scan the card in colour with every
+adjustment left alone, then give its page and the file to `zx profile make <page> --reference <file>`. From then on
+the stage *Color profile*, part of the recipe *Photo color*, corrects what that scanner delivers from that source.
+
 ## Presets
 
 ![A preset and what it comes to on the chosen scanner](images/presets.png)

@@ -10,6 +10,7 @@ from typing import Any, Self
 
 import httpx
 from pydantic import BaseModel, TypeAdapter
+from zxanner_core.color.profile import ProfileReport
 from zxanner_core.export import Export, ExportFile, Note, OutputSettings, write_export
 from zxanner_core.preset import Preset, Resolved, Unresolvable
 from zxanner_core.recipe import Recipe, RecipeChoice, find_recipe
@@ -195,6 +196,17 @@ class RemoteSession:
         return Document.model_validate(
             await self._ask("POST", f"/pages/{page}/split", {"name": name})
         )
+
+    async def make_profile(self, page: str, reference: str) -> ProfileReport:
+        answer = await self._ask("POST", f"/pages/{page}/profile", {"reference": reference})
+        return ProfileReport.model_validate(answer)
+
+    async def profiles(self, device: str) -> list[ProfileReport]:
+        answer = await self._ask("GET", f"/devices/{device}/profiles")
+        return [ProfileReport.model_validate(entry) for entry in answer]
+
+    async def delete_profile(self, device: str, source: str) -> None:
+        await self._ask("DELETE", f"/devices/{device}/profiles/{source}")
 
     async def export(
         self, document: str, settings: OutputSettings, destination: str, folder: Path | None

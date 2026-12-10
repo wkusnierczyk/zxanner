@@ -36,6 +36,7 @@ def main(folder: Path) -> None:
         "grey": PdfPage(grey, quality=85),
         "bilevel": PdfPage(bilevel),
         "sixteen": PdfPage(deep),
+        "wide": PdfPage(Raster(color.pixels, color.dpi, space="display-p3")),
         "text": PdfPage(color, quality=85, text=text),
     }
     own = dict.fromkeys(xmp.PROPERTIES, "a value with <marks> & signs")

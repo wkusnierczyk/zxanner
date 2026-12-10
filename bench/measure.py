@@ -16,6 +16,10 @@ from typing import Any, Final
 
 import numpy as np
 from zxanner_core import ocr, tesseract
+from zxanner_core.color.cgats import patch_names, read_reference
+from zxanner_core.color.profile import fit
+from zxanner_core.color.science import delta_e, srgb_to_lab
+from zxanner_core.color.target import locate, read_patches
 from zxanner_core.raster import decode
 from zxanner_core.recipe import RecipeBook
 from zxanner_core.render import apply
@@ -23,6 +27,7 @@ from zxanner_core.stages import STAGES, Context, Outcome
 from zxanner_core.stages.document import BlankPage, ink
 from zxanner_core.stages.geometry import skew
 
+from bench.color_target import reference_file, reference_lab, scan_of_target
 from bench.reference import Page, blank_pages, geometry_pages, text_pages, turned_pages
 
 ROOT: Final = Path(__file__).resolve().parent.parent
@@ -34,6 +39,9 @@ BOUNDS: Final = {
     "orientation_found": ("at least", 0.85),
     "blank_precision": ("at least", 0.95),
     "blank_recall": ("at least", 0.95),
+    "color_before": ("at least", 5.0),
+    "color_after": ("at most", 1.0),
+    "color_held_out": ("at most", 1.5),
     "ocr_accuracy_en": ("at least", 0.97),
     "ocr_accuracy_de": ("at least", 0.97),
     "ocr_accuracy_pl": ("at least", 0.97),
@@ -91,6 +99,26 @@ def orientation(pages: Iterable[Page]) -> tuple[Rows, dict[str, float]]:
         "orientation_wrong": sum(row["wrong"] for row in rows) / len(rows),
         "orientation_found": sum(row["right"] for row in rows) / len(rows),
     }
+
+
+def color(_pages: Iterable[Page]) -> tuple[Rows, dict[str, float]]:
+    """CIEDE2000 over a target's patches, taken for sRGB as they come, and by the profile made from them.
+
+    Held out is each patch judged by a profile made without it: what to expect of any other colour.
+    """
+    lab = reference_lab()
+    raster, _ = scan_of_target(lab)
+    reference = read_reference(reference_file(lab))
+    corners, _ = locate(raster, reference)
+    device, _ = read_patches(raster, corners)
+    model, held_out = fit(device, lab)
+    before, after = delta_e(srgb_to_lab(device), lab), delta_e(model.lab(device), lab)
+    rows: Rows = [
+        {"patch": name, "before": round(float(b), 3), "after": round(float(a), 3)}
+        for name, b, a in zip(patch_names(), before, after, strict=True)
+    ]
+    figures = {"before": float(before.mean()), "after": float(after.mean()), "held_out": held_out}
+    return rows, {f"color_{name}": value for name, value in figures.items()}
 
 
 def blank(pages: Iterable[Page]) -> tuple[Rows, dict[str, float]]:
@@ -197,9 +225,12 @@ def main(arguments: list[str]) -> int:
         ("geometry", geometry, geometry_pages, "angle"),
         ("orientation", orientation, turned_pages, "turned"),
         ("blank", blank, blank_pages, "blank"),
+        ("color", color, lambda: (), ""),
         ("ocr", reading, text_pages, "text"),
     )
     for name, measure, drawn, label in sets:
+        if given is not None and not label:
+            continue  # a device's colours are measured by `zx profile make`
         pages = drawn() if given is None else [p for p in given if getattr(p, label) is not None]
         rows, found = measure(pages) if given is None or pages else ([], {})
         if rows:

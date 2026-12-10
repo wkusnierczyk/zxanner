@@ -138,6 +138,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/devices/{id}/profiles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Profiles
+         * @description The device's colour profiles, one for each source that has one, and how good they are.
+         */
+        get: operations["list_profiles_api_devices__id__profiles_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/devices/{id}/profiles/{source}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove Profile
+         * @description Removes a profile. Its measurements stay on record.
+         */
+        delete: operations["remove_profile_api_devices__id__profiles__source__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/devices/{id}/status": {
         parameters: {
             query?: never;
@@ -495,6 +535,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/pages/{id}/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Profile Device
+         * @description Makes the colour profile of the device and source the page came from, in place of any before.
+         */
+        post: operations["profile_device_api_pages__id__profile_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/pages/{id}/render": {
         parameters: {
             query?: never;
@@ -533,6 +593,26 @@ export interface paths {
          * @description A document with a page for each photo, found on the page or given.
          */
         post: operations["split_page_api_pages__id__split_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pages/{id}/target": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Find Target
+         * @description Where a colour target lies on a page, or how well given corners fit, to check before profiling.
+         */
+        post: operations["find_target_api_pages__id__target_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -846,6 +926,34 @@ export interface components {
             address: string;
             /** Backend */
             backend?: string | null;
+        };
+        /**
+         * Corners
+         * @description The outer corners of the colour patches, in mm: of A1, A22, L22 and L1, in that order.
+         */
+        Corners: {
+            /**
+             * Points
+             * @description x and y of the corners at A1, A22, L22 and L1
+             */
+            points: [
+                [
+                    number,
+                    number
+                ],
+                [
+                    number,
+                    number
+                ],
+                [
+                    number,
+                    number
+                ],
+                [
+                    number,
+                    number
+                ]
+            ];
         };
         /**
          * DeviceDescriptor
@@ -1214,6 +1322,12 @@ export interface components {
             /** Resumable */
             resumable: boolean;
         };
+        /** Located */
+        Located: {
+            corners: components["schemas"]["Corners"];
+            /** Likeness */
+            likeness: number;
+        };
         /** NewDocument */
         NewDocument: {
             /**
@@ -1505,6 +1619,36 @@ export interface components {
              * @default []
              */
             supported: unknown[];
+        };
+        /**
+         * ProfileReport
+         * @description How good a profile is, in CIEDE2000 over the target's 264 patches.
+         */
+        ProfileReport: {
+            /** After Max */
+            after_max: number;
+            /** After Mean */
+            after_mean: number;
+            /** Before Max */
+            before_max: number;
+            /** Before Mean */
+            before_mean: number;
+            corners: components["schemas"]["Corners"];
+            /** Device */
+            device: string;
+            /** Held Out Mean */
+            held_out_mean: number;
+            /** Likeness */
+            likeness: number;
+            /**
+             * Made
+             * Format: date-time
+             */
+            made: string;
+            /** Page */
+            page: string;
+            /** Source */
+            source: string;
         };
         /** Recipe */
         Recipe: {
@@ -1823,6 +1967,16 @@ export interface components {
              * @default 1
              */
             step: number;
+        };
+        /**
+         * Target
+         * @description `reference` is the text of the CGATS file that came with the IT8.7/2 target.
+         */
+        Target: {
+            /** @description Where the colour patches lie; looked for when left out */
+            corners?: components["schemas"]["Corners"] | null;
+            /** Reference */
+            reference: string;
         };
         /** Unresolvable */
         Unresolvable: {
@@ -2144,6 +2298,85 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ScanRequest"] | null;
                 };
+            };
+            /** @description Refused */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The device or the service failed */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    list_profiles_api_devices__id__profiles_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileReport"][];
+                };
+            };
+            /** @description Refused */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The device or the service failed */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    remove_profile_api_devices__id__profiles__source__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                source: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Refused */
             "4XX": {
@@ -3068,6 +3301,50 @@ export interface operations {
             };
         };
     };
+    profile_device_api_pages__id__profile_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Target"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileReport"];
+                };
+            };
+            /** @description Refused */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The device or the service failed */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
     render_page_api_pages__id__render_get: {
         parameters: {
             query?: {
@@ -3183,6 +3460,50 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Document"];
+                };
+            };
+            /** @description Refused */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The device or the service failed */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    find_target_api_pages__id__target_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Target"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Located"];
                 };
             };
             /** @description Refused */
