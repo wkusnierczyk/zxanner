@@ -29,7 +29,7 @@ from zxanner_device.capabilities import (
     SourceCapabilities,
 )
 from zxanner_device.options import OptionValue
-from zxanner_device.suggest import suggest
+from zxanner_device.suggest import format_rank, suggest
 from zxanner_device.validate import Problem, Rejected, Rejection, validate
 
 from zxanner_core.export import OutputSettings
@@ -219,8 +219,9 @@ def _choose(intent: Intent, source: SourceCapabilities, reasons: list[str]) -> _
             reasons.append(f"{source.name} has no format that is certainly lossless")
             return None
     if intent.format == "lossless_preferred":
-        # Known to be lossless, then unknown, then known not to be. Within each, the device's order.
-        formats.sort(key=lambda f: {True: 0, None: 1, False: 2}[f.lossless])
+        # Known to be lossless, then unknown, then known not to be, and a PDF after any image. Within
+        # each, the device's order.
+        formats.sort(key=format_rank)
     for format in formats:
         options = [
             (r, p)

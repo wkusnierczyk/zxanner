@@ -178,3 +178,33 @@ def test_tiff_header(order: str) -> None:
 def test_a_cut_header_is_unreadable_rather_than_a_crash() -> None:
     for data in (png(10, 10), jpeg(10, 10)):
         assert all(read_info(data[:n]) is None or n > 20 for n in range(len(data)))
+
+
+def test_a_feeder_at_another_resolution_is_told_from_a_narrow_sheet() -> None:
+    """A sheet shorter than the region says nothing by its height; its width and its own word do."""
+    request = ScanRequest(
+        source="feeder",
+        color=ColorMode.GREY,
+        resolution=Resolution.square(300),
+        format="image/png",
+    )
+    validated = require(request, CAPS)
+    (half,) = deliver(validated, 1, png(1500, 1100, dpi=150)).warnings
+    assert (half.code, half.delivered) == ("delivered_resolution_mismatch", {"x": 150, "y": 150})
+    (narrow,) = deliver(validated, 1, png(1500, 1100, dpi=300)).warnings
+    assert narrow.code == "delivered_size_mismatch"
+
+
+def test_a_stack_in_one_pdf_is_said_to_be_one() -> None:
+    request = ScanRequest(
+        source="feeder",
+        color=ColorMode.GREY,
+        resolution=Resolution.square(300),
+        format="application/pdf",
+    )
+    validated = require(request, CAPS)
+    page = b"<< /Type /Page /Parent 1 0 R >>\n"
+    pages = b"%PDF-1.4\n<< /Type /Pages /Kids [] >>\n"
+    assert deliver(validated, 1, pages + page).warnings == ()
+    (several,) = deliver(validated, 1, pages + page * 3).warnings
+    assert (several.code, several.delivered) == ("delivered_several_pages", 3)

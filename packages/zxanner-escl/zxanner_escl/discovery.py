@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 from dataclasses import dataclass
 from typing import Final
+from urllib.parse import quote
 
 from zeroconf import IPVersion, ServiceStateChange, Zeroconf
 from zeroconf.asyncio import AsyncServiceBrowser, AsyncServiceInfo, AsyncZeroconf
@@ -61,7 +62,8 @@ def describe(kind: str, name: str, info: AsyncServiceInfo) -> Service | None:
         for key, value in info.properties.items()
     }
     # `rs` is the base path, announced with or without slashes around it.
-    path = properties.get("rs", "eSCL").strip("/") or "eSCL"
+    # Anyone on the network writes it, so it is a path and nothing more: no query, no odd characters.
+    path = quote(properties.get("rs", "eSCL").strip("/"), safe="/%:@!$&'()*+,;=~") or "eSCL"
     return Service(
         url=f"{SERVICES[kind]}://{addresses[0]}:{info.port}/{path}",
         uuid=properties.get("uuid", ""),

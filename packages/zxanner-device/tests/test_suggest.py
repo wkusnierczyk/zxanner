@@ -1,6 +1,6 @@
 from test_validate import DUPLEX, MINIMAL, MIXED
-from zxanner_device.capabilities import ColorMode, Resolution
-from zxanner_device.suggest import suggest
+from zxanner_device.capabilities import ColorMode, Format, Resolution
+from zxanner_device.suggest import format_rank, suggest
 from zxanner_device.validate import ValidatedRequest, validate
 
 
@@ -20,3 +20,12 @@ def test_what_is_given_steers_the_rest() -> None:
 def test_what_does_not_fit_is_kept_for_validation_to_explain() -> None:
     assert suggest(MINIMAL, source="feeder", format="image/png").format == "image/png"
     assert suggest(MINIMAL, source="feeder").source == "feeder"
+
+
+def test_images_come_before_a_pdf() -> None:
+    png, jpeg, pdf = (
+        Format(mime="image/png", lossless=True),
+        Format(mime="image/jpeg", lossless=False),
+        Format(mime="application/pdf"),
+    )
+    assert sorted([pdf, jpeg, png], key=format_rank) == [png, jpeg, pdf]

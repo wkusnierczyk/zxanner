@@ -13,12 +13,15 @@ from zxanner_device.backend import ScanRequest
 from zxanner_device.capabilities import (
     Capabilities,
     ColorMode,
+    Format,
     Resolution,
     SettingProfile,
     SourceCapabilities,
 )
 
 USUAL_DPI: Final = 300
+#: A file that holds an image, which devices fill as they like: with a JPEG, or with a whole stack.
+_WRAPPED: Final = "application/pdf"
 _RICHEST_FIRST: Final = (ColorMode.COLOR, ColorMode.GREY, ColorMode.BW)
 
 
@@ -38,7 +41,7 @@ def suggest(
         color = next(mode for mode in _RICHEST_FIRST if mode in modes)
     if format is None:
         formats = [f for p in _narrow(caps, color, resolution, None) for f in p.formats]
-        format = next((f for f in formats if f.lossless), formats[0]).mime
+        format = min(formats, key=format_rank).mime
     if resolution is None:
         usual = Resolution.square(USUAL_DPI)
         near = {r for p in _narrow(caps, color, None, format) for r in p.resolutions.nearest(usual)}
@@ -46,6 +49,11 @@ def suggest(
     return ScanRequest(
         source=source or caps.name, color=color, resolution=resolution, format=format
     )
+
+
+def format_rank(format: Format) -> tuple[bool, int]:
+    """For sorting, the best first: images before a PDF, lossless before unknown before lossy."""
+    return format.mime == _WRAPPED, {True: 0, None: 1, False: 2}[format.lossless]
 
 
 def _narrow(

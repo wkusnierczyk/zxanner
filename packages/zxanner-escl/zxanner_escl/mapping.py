@@ -65,8 +65,9 @@ LOSSLESS: Final = {
     "image/jpeg": False,
     "image/png": True,
     "image/bmp": True,
-    "application/octet-stream": True,  # eSCL's name for raw pixels
 }
+#: Pixels without a word about their size or depth. Nothing here can read them, so they are not offered.
+RAW: Final = "application/octet-stream"
 
 ADF_STATES: Final = {
     "ScannerAdfLoaded": FeederState.LOADED,
@@ -212,7 +213,9 @@ def _profiles(name: str, caps: InputCaps) -> tuple[SettingProfile, ...]:
 
 def _profile(profile: Profile) -> SettingProfile | None:
     colors = tuple(COLORS[c] for c in profile.color_modes if c in COLORS)
-    formats = tuple(Format(mime=f, lossless=LOSSLESS.get(f)) for f in profile.formats)
+    formats = tuple(Format(mime=f, lossless=LOSSLESS.get(f)) for f in profile.formats if f != RAW)
+    if not formats:
+        return None
     resolutions: DiscreteResolutions | ResolutionRange
     if profile.discrete:
         values = tuple(dict.fromkeys(Resolution(x=x, y=y) for x, y in profile.discrete))

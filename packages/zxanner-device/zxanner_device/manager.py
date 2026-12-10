@@ -90,6 +90,10 @@ class DeviceManager:
             if isinstance(result, ScannerError):
                 log.warning("discovery through %s failed: %s", name, result)
                 self.problems[name] = result
+            elif isinstance(result, Exception):
+                log.error("discovery through %s failed", name, exc_info=result)
+                detail = f"{type(result).__name__}: {result}"
+                self.problems[name] = ScannerError(ErrorCode.DEVICE_ERROR, detail)
             elif isinstance(result, BaseException):
                 raise result
             else:
