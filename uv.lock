@@ -14,6 +14,7 @@ members = [
     "zxanner-escl",
     "zxanner-fake-scanner",
     "zxanner-probe",
+    "zxanner-sane",
     "zxanner-service",
     "zxanner-workspace",
 ]
@@ -1569,6 +1570,21 @@ requires-dist = [
     { name = "pyyaml", specifier = ">=6" },
     { name = "zxanner-device", editable = "packages/zxanner-device" },
     { name = "zxanner-escl", editable = "packages/zxanner-escl" },
+]
+
+[[package]]
+name = "zxanner-sane"
+version = "0.4.0"
+source = { editable = "packages/zxanner-sane" }
+dependencies = [
+    { name = "pydantic" },
+    { name = "zxanner-device" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "pydantic", specifier = ">=2.9" },
+    { name = "zxanner-device", editable = "packages/zxanner-device" },
 ]
 
 [[package]]

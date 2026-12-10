@@ -1,0 +1,5 @@
+# A USB multifunction printer as SANE shows one: a flatbed and a one-sided feeder of different lengths,
+# resolutions as a range, brightness that only some modes take. Made up; no real device.
+protocol: sane
+provenance: synthetic
+faults: [busy, feeder_empty, jam, cover_open, cancel, abort, wrong_resolution]

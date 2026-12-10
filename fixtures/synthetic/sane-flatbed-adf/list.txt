@@ -1,0 +1,2 @@
+synthetic:libusb:001:004	Synthetic	USB Flatbed ADF	flatbed scanner
+airscan:e0:Synthetic Flatbed ADF	eSCL	Synthetic Flatbed ADF	ip=127.0.0.1
