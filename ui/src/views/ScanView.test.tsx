@@ -180,4 +180,30 @@ describe("scanning", () => {
     expect(service.last("POST", "/pages/p1/split")?.body).toMatchObject({ photos: [found[1]] });
     await waitFor(() => expect(service.last("GET", "/documents/d2")).toBeTruthy());
   });
+
+  it("keeps the way chosen last when an earlier answer comes late", async () => {
+    const { id } = adf.device;
+    let late: (request: unknown) => void = () => undefined;
+    const service = open(adf, {
+      [`POST /devices/${id}/suggest`]: ({ body }: { body: unknown }) => {
+        const { source } = body as { source: string };
+        if (source !== "flatbed") return requestOf(adf, source);
+        return new Promise((resolve) => (late = resolve));
+      },
+      "POST /scans": { jobs: [job], document, queue_position: 0 },
+      "GET /documents/d1": document,
+    });
+    await userEvent.click(await screen.findByRole("radio", { name: "Batch from the feeder" }));
+    const button = screen.getByRole("button", { name: "Scan" });
+    await waitFor(() => expect(button.hasAttribute("disabled")).toBe(false));
+    await act(async () => {
+      late(requestOf(adf, "flatbed"));
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    });
+    await userEvent.click(button);
+    expect(service.last("POST", "/scans")?.body).toMatchObject({
+      workflow: "batch",
+      request: { source: "feeder" },
+    });
+  });
 });

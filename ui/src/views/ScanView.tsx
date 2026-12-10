@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, hasEnded } from "../api/client";
 import type {
   Capabilities,
@@ -99,6 +99,8 @@ function ScanForm({
   const [result, setResult] = useState<{ id: string; photos: boolean } | null>(null);
   const [shownJobs, setShownJobs] = useState<string[]>([]);
   const choosing = useAction();
+  // Answers can overtake each other. Only the one to the last choice counts.
+  const choice = useRef(0);
   const starting = useAction();
   const source = capabilities.sources.find((s) => s.name === sourceName);
   const busy = jobs.running.some(({ job }) => job.device === device);
@@ -110,7 +112,11 @@ function ScanForm({
       setPreset(null);
       setAnswer(null);
       setRequest(null);
-      void choosing.run(async () => setRequest(await api.suggest(device, { source: from })));
+      const mine = ++choice.current;
+      void choosing.run(async () => {
+        const found = await api.suggest(device, { source: from });
+        if (mine === choice.current) setRequest(found);
+      });
     },
     // `choosing.run` never changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -125,9 +131,17 @@ function ScanForm({
   const pickPreset = (wanted: string | null) => {
     setPreset(wanted);
     setAnswer(null);
-    if (wanted === null) return;
+    const mine = ++choice.current;
+    if (wanted === null) {
+      // What the preset chose stays, to be changed; before it had, there is nothing yet.
+      if (!request) choose(workflow, sourceName);
+      return;
+    }
+    // Scanning waits for the preset, rather than going ahead with what was there before it.
+    setRequest(null);
     void choosing.run(async () => {
       const found = await api.resolve(wanted, device);
+      if (mine !== choice.current) return;
       setAnswer(found);
       if ("request" in found) {
         setWorkflow(found.workflow);
