@@ -11,13 +11,14 @@ API. Every limit, option and default comes from the capabilities the device decl
 - [Scanning from the web page](docs/GUIDE.md)
 - [Running the service](docs/DEPLOY.md)
 - [Probing a scanner](docs/PROBING.md)
+- [Adding a device or a backend](docs/ADDING-A-DEVICE.md)
 - [Release notes](release-notes/)
 
 ![The scan view](docs/images/scan.png)
 
-**Status:** 0.4.0 scans, processes and exports from a web page, the command line and an HTTP service. More
-scanners through SANE (0.5.0) and colour profiles (0.6.0) follow; see [Decisions](docs/DECISIONS.md), D-012.
-No real scanner has been verified yet.
+**Status:** 0.5.0 scans, processes and exports from a web page, the command line and an HTTP service, with
+scanners that speak eSCL or that SANE knows. Colour profiles and noise reduction (0.6.0) follow; see
+[Decisions](docs/DECISIONS.md), D-012. No real scanner has been verified yet.
 
 ## Use
 

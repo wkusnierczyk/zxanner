@@ -1450,7 +1450,7 @@ wheels = [
 
 [[package]]
 name = "zxanner-cli"
-version = "0.4.0"
+version = "0.5.0"
 source = { editable = "packages/zxanner-cli" }
 dependencies = [
     { name = "httpx" },
@@ -1475,7 +1475,7 @@ requires-dist = [
 
 [[package]]
 name = "zxanner-core"
-version = "0.4.0"
+version = "0.5.0"
 source = { editable = "packages/zxanner-core" }
 dependencies = [
     { name = "numpy" },
@@ -1500,7 +1500,7 @@ requires-dist = [
 
 [[package]]
 name = "zxanner-device"
-version = "0.4.0"
+version = "0.5.0"
 source = { editable = "packages/zxanner-device" }
 dependencies = [
     { name = "pydantic" },
@@ -1515,7 +1515,7 @@ requires-dist = [
 
 [[package]]
 name = "zxanner-escl"
-version = "0.4.0"
+version = "0.5.0"
 source = { editable = "packages/zxanner-escl" }
 dependencies = [
     { name = "httpx" },
@@ -1574,7 +1574,7 @@ requires-dist = [
 
 [[package]]
 name = "zxanner-sane"
-version = "0.4.0"
+version = "0.5.0"
 source = { editable = "packages/zxanner-sane" }
 dependencies = [
     { name = "pydantic" },
@@ -1589,7 +1589,7 @@ requires-dist = [
 
 [[package]]
 name = "zxanner-service"
-version = "0.4.0"
+version = "0.5.0"
 source = { editable = "packages/zxanner-service" }
 dependencies = [
     { name = "fastapi" },
