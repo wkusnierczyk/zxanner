@@ -25,7 +25,9 @@ Keep the page open while it scans: closing it cancels the scan. Reloading it is 
 ![A jam in the middle of a batch](images/jam.png)
 
 After a jam, an empty feeder or an open cover, put it right and press *Go on*: the batch continues in the same
-document. Pages scanned before it are kept. The *Log* has every scan and how it ended.
+document. Pages scanned before it are kept. The *Log* has every scan, how it ended and what the scanner said
+if it failed; a batch that a jam has stopped can go on from there too. What a document still needs, such as the
+backs of a stack, is offered when it is opened, also another day.
 
 ## Both sides
 

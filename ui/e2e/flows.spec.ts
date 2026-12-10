@@ -213,3 +213,80 @@ test("the dots of a printed picture are taken out", async ({ page, bench }) => {
   await page.getByLabel("Add a stage").selectOption("descreen");
   await expect(page.getByText(/Applied \(lpi 13\d/)).toBeVisible();
 });
+
+test("a jam while the backs are scanned, with the page left meanwhile", async ({ page, bench }) => {
+  await bench.use(FLATBED);
+  await bench.how(/turning the stack/);
+  await bench.scan("Both");
+  await page.getByRole("button", { name: /^It is turned/ }).waitFor();
+  await bench.hands(FLATBED, { load: 3, faults: { jam_after: 1 } });
+  await page.getByRole("button", { name: /^It is turned/ }).click();
+  const goOn = page.getByRole("region", { name: /^Job/ }).getByRole("button", { name: "Go on" });
+  await expect(goOn).toBeVisible();
+  // Elsewhere, and back; and then as someone who comes back another day.
+  await page.getByRole("link", { name: "Log" }).click();
+  await expect(page.getByRole("button", { name: "Go on" }).first()).toBeVisible();
+  await page.getByRole("link", { name: "Scan", exact: true }).click();
+  await expect(goOn).toBeVisible();
+  await page.evaluate(() => sessionStorage.clear());
+  await page.getByRole("link", { name: "Documents" }).click();
+  await page.getByRole("link", { name: /Both/ }).first().click();
+  await page.reload();
+  await bench.hands(FLATBED, { clear_jam: true, load: 2, faults: { jam_after: null } });
+  await goOn.click();
+  await expect(bench.pages).toHaveCount(6);
+});
+
+test("several areas of the glass, on a scanner that takes one at a time", async ({
+  page,
+  bench,
+}) => {
+  await bench.use(FLATBED);
+  await page.getByRole("button", { name: "Preview" }).click();
+  await expect(page.getByAltText("What lies on the glass")).toBeVisible();
+  const box = await page.getByTestId("glass").boundingBox();
+  if (!box) throw new Error("the glass is not shown");
+  for (const top of [0.1, 0.6]) {
+    await page.mouse.move(box.x + box.width * 0.2, box.y + box.height * top);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width * 0.7, box.y + box.height * (top + 0.25), { steps: 4 });
+    await page.mouse.up();
+  }
+  await bench.scan("Areas");
+  await expect(bench.pages).toHaveCount(2);
+});
+
+test("many passes leave room to cancel them all", async ({ page, bench }) => {
+  await bench.hands(FLATBED, { faults: { page_delay: 2 } });
+  await bench.use(FLATBED);
+  await bench.how(/averaged/);
+  await bench.form.getByLabel("How many scans").fill("10");
+  await bench.scan("Many");
+  const cancel = page.getByRole("button", { name: "Cancel" });
+  await expect(page.getByText("1 scan so far…")).toBeVisible();
+  await cancel.last().click();
+  await expect(page.getByText(/of 10 scans arrived/)).toBeVisible({ timeout: 8000 });
+  await expect(cancel).toHaveCount(0);
+});
+
+test("a scan that someone else started is left alone", async ({ page, bench }) => {
+  await bench.use(FLATBED);
+  await bench.hands(FLATBED, { faults: { page_delay: 2.5 } });
+  const { devices } = (await (await page.request.get("/api/devices")).json()) as {
+    devices: { device: { id: string; name: string } }[];
+  };
+  const id = devices.find(({ device }) => device.name === FLATBED.name)?.device.id ?? "";
+  const request: unknown = await (
+    await page.request.post(`/api/devices/${id}/suggest`, { data: { source: "flatbed" } })
+  ).json();
+  const accepted = await page.request.post("/api/scans", { data: { device: id, request } });
+  const { jobs } = (await accepted.json()) as { jobs: { id: string }[] };
+  await page.reload();
+  await expect(bench.form.getByRole("button", { name: "Scanning…" })).toBeVisible();
+  await page.goto("about:blank");
+  const state = async () => {
+    const answer = await page.request.get(`/api/jobs/${jobs[0]?.id ?? ""}`);
+    return ((await answer.json()) as { job: { state: string } }).job.state;
+  };
+  await expect.poll(state, { timeout: 10000 }).toBe("completed");
+});

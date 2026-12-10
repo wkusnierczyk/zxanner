@@ -22,7 +22,7 @@ function open(device: TestDevice, more: Routes = {}) {
   const { id } = device.device;
   const service = fakeService({
     "GET /devices": { devices: [{ device: device.device, connected: true }], problems: {} },
-    "GET /jobs?limit=20": [],
+    "GET /jobs?limit=50": [],
     "GET /presets": [{ preset: { name: "contract" }, built_in: true }],
     [`GET /devices/${id}/capabilities`]: device.capabilities,
     [`GET /devices/${id}/workflows`]: device.workflows,
@@ -80,6 +80,66 @@ describe("scanning", () => {
     await userEvent.click(screen.getByRole("button", { name: "Go on" }));
     expect(service.last("POST", "/jobs/j1/resume")).toBeTruthy();
     await waitFor(() => expect(FakeEventSource.open).toHaveLength(2));
+    // The job that goes on takes the place of the one that jammed.
+    expect(screen.getByRole("button", { name: "Cancel" })).toBeTruthy();
+    expect(screen.queryByText(/Clear the jam/)).toBeNull();
+  });
+
+  it("still knows of a jam after the page has been left and reloaded", async () => {
+    const { id } = adf.device;
+    sessionStorage.setItem(`result ${id}`, JSON.stringify({ id: "d1", step: null, deep: false }));
+    sessionStorage.setItem(`shown ${id}`, JSON.stringify(["j1"]));
+    open(adf, {
+      "GET /jobs/j1": { job: { ...job, state: "jam", detail: "stuck" }, resumable: true },
+      "GET /documents/d1": { ...document, pages: [page("p1")] },
+    });
+    expect(await screen.findByRole("button", { name: "Go on" })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "Page 1" })).toBeTruthy();
+  });
+
+  it("claims only the jobs that it has started itself", async () => {
+    sessionStorage.setItem("jobs", JSON.stringify(["j1"]));
+    const running = { ...job, state: "receiving", device: adf.device.id };
+    open(adf, { "GET /jobs?limit=50": [{ ...running, id: "j9" }, running] });
+    await waitFor(() => expect(FakeEventSource.open).toHaveLength(2));
+    expect(FakeEventSource.open.map((source) => source.url)).toEqual([
+      "/api/events?job=j1&owner=true",
+      "/api/events?job=j9",
+    ]);
+  });
+
+  it("averages the scans that arrived, if the person says so", async () => {
+    const jobs = ["j1", "j2", "j3"].map((id) => ({ ...job, id, workflow: "multi_pass" }));
+    const pages = [page("p1"), page("p2")];
+    const service = open(adf, {
+      "POST /scans": { jobs, document, queue_position: 0 },
+      "GET /documents/d1": { ...document, pages },
+      "POST /documents/d1/combine": { ...document, pages: [page("p1")] },
+    });
+    await userEvent.click(await screen.findByRole("radio", { name: /averaged/ }));
+    const button = screen.getByRole("button", { name: "Scan" });
+    await waitFor(() => expect(button.hasAttribute("disabled")).toBe(false));
+    await userEvent.click(button);
+    expect(FakeEventSource.open).toHaveLength(1);
+    const send = (id: string, state: string) =>
+      act(() => FakeEventSource.open[0]?.send("state_changed", { job: id, state, detail: "" }));
+    send("j1", "completed");
+    send("j2", "completed");
+    send("j3", "timeout");
+    expect(await screen.findByText("2 of 3 scans arrived.")).toBeTruthy();
+    expect(service.last("POST", "/documents/d1/combine")).toBeUndefined();
+    await userEvent.click(screen.getByRole("button", { name: "Average these" }));
+    await waitFor(() => expect(service.last("POST", "/documents/d1/combine")).toBeTruthy());
+  });
+
+  it("says why there is no form, and asks for everything again", async () => {
+    let well = false;
+    const path = `GET /devices/${adf.device.id}/workflows`;
+    open(adf, { [path]: () => (well ? adf.workflows : refuse(502, "protocol_error")) });
+    expect((await screen.findByRole("alert")).textContent).toContain("protocol_error");
+    well = true;
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByRole("button", { name: "Scan" })).toBeTruthy();
   });
 
   it("says that the scanner is busy, with the place in the queue", async () => {
@@ -114,7 +174,7 @@ describe("scanning", () => {
   });
 
   it("finds a job again that was running when the page was reloaded", async () => {
-    open(adf, { "GET /jobs?limit=20": [{ ...job, state: "receiving", device: adf.device.id }] });
+    open(adf, { "GET /jobs?limit=50": [{ ...job, state: "receiving", device: adf.device.id }] });
     expect(await screen.findByRole("button", { name: "Scanning…" })).toBeTruthy();
     expect(FakeEventSource.open).toHaveLength(1);
   });

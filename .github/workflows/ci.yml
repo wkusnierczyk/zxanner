@@ -33,7 +33,7 @@ jobs:
         with:
           enable-cache: true
       - name: Tesseract and SANE, for the tests that use the real ones
-        run: sudo apt-get update -q && sudo apt-get install -qy tesseract-ocr tesseract-ocr-pol tesseract-ocr-deu sane-utils
+        run: sudo apt-get -o Acquire::Retries=5 update -q && sudo apt-get -o Acquire::Retries=5 install -qy tesseract-ocr tesseract-ocr-pol tesseract-ocr-deu sane-utils
       - name: Install, from the lockfile as committed
         run: uv sync --locked --all-packages
       - name: Lint
@@ -84,7 +84,7 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: ui/package-lock.json
-      - run: sudo apt-get update -q && sudo apt-get install -qy tesseract-ocr tesseract-ocr-pol tesseract-ocr-deu
+      - run: sudo apt-get -o Acquire::Retries=5 update -q && sudo apt-get -o Acquire::Retries=5 install -qy tesseract-ocr tesseract-ocr-pol tesseract-ocr-deu
       - run: uv sync --locked --all-packages
       - run: make ui
       - run: npx playwright install --with-deps chromium
@@ -107,7 +107,7 @@ jobs:
         with:
           enable-cache: true
       - name: Tesseract
-        run: sudo apt-get update -q && sudo apt-get install -qy tesseract-ocr tesseract-ocr-pol tesseract-ocr-deu
+        run: sudo apt-get -o Acquire::Retries=5 update -q && sudo apt-get -o Acquire::Retries=5 install -qy tesseract-ocr tesseract-ocr-pol tesseract-ocr-deu
       - run: uv sync --locked --all-packages
       - name: Measure, and compare with the bounds
         run: uv run python -m bench.measure --check --out results
@@ -122,7 +122,7 @@ jobs:
         with:
           enable-cache: true
       - name: Tesseract
-        run: sudo apt-get update -q && sudo apt-get install -qy tesseract-ocr tesseract-ocr-pol
+        run: sudo apt-get -o Acquire::Retries=5 update -q && sudo apt-get -o Acquire::Retries=5 install -qy tesseract-ocr tesseract-ocr-pol
       - run: uv sync --locked --all-packages
       - name: Write PDF/A samples
         run: uv run python tools/checks/pdfa_sample.py samples

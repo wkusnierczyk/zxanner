@@ -32,7 +32,8 @@ const stage = (name: string, properties: object) => ({
 
 function open(more: Routes = {}) {
   const service = fakeService({
-    "GET /jobs?limit=20": [],
+    "GET /jobs?limit=50": [],
+    "GET /jobs?limit=500": [],
     "GET /documents": [document],
     "GET /documents/d1": document,
     "GET /recipes": [

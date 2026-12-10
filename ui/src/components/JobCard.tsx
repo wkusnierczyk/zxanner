@@ -5,7 +5,7 @@ import { useJobs, type Tracked } from "../lib/jobs";
 import { count, plain } from "../lib/text";
 import { ErrorNotice } from "./ErrorNotice";
 
-const RESUMABLE = ["jam", "feeder_empty", "cover_open"];
+export const RESUMABLE = ["jam", "feeder_empty", "cover_open"];
 const ADVICE: Record<string, string> = {
   jam: "Clear the jam and put the sheets not yet scanned back in the feeder, then go on. The pages so far are kept.",
   feeder_empty: "Put paper in the feeder, then go on.",
@@ -16,7 +16,13 @@ const ADVICE: Record<string, string> = {
 };
 
 /** One job: how it is doing, how it ended, and what can be done about it. */
-export function JobCard({ tracked, onResumed }: { tracked: Tracked; onResumed?: () => void }) {
+export function JobCard({
+  tracked,
+  onResumed,
+}: {
+  tracked: Tracked;
+  onResumed?: (next: string) => void;
+}) {
   const jobs = useJobs();
   const action = useAction();
   const { job, pages, warnings } = tracked;
@@ -65,8 +71,8 @@ export function JobCard({ tracked, onResumed }: { tracked: Tracked; onResumed?: 
             disabled={action.busy}
             onClick={() =>
               void action.run(async () => {
-                await jobs.resume(job.id);
-                onResumed?.();
+                const next = await jobs.resume(job.id);
+                onResumed?.(next.id);
               })
             }
           >

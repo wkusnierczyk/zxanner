@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, hasEnded } from "../api/client";
 import type {
   Capabilities,
+  DeviceStatus,
   PresetInfo,
   Problem,
   Resolved,
@@ -20,7 +21,7 @@ import { PageStrip } from "../components/PageStrip";
 import { PhotoReview } from "../components/PhotoReview";
 import { PreviewCanvas } from "../components/PreviewCanvas";
 import { SettingsPanel } from "../components/SettingsPanel";
-import { useAction, useLoaded, useStored } from "../lib/hooks";
+import { useAction, useKept, useLoaded, useStored } from "../lib/hooks";
 import { useJobs } from "../lib/jobs";
 import { count, dpi, formatName, modeName, plain } from "../lib/text";
 
@@ -38,8 +39,12 @@ export function ScanView() {
   const capabilities = useLoaded(selected, () => api.capabilities(selected ?? ""));
   const workflows = useLoaded(selected, () => api.workflows(selected ?? ""));
   const status = useLoaded(selected, () => api.status(selected ?? ""));
+  const failure = capabilities.error ?? workflows.error;
   const busy = running.some(({ job }) => job.device === selected);
   const { reload } = status;
+  useEffect(() => {
+    if (selected && !stored) setStored(selected); // the other views ask for it too
+  }, [selected, stored, setStored]);
   useEffect(() => {
     if (selected === null) return;
     // Scanners fall asleep between questions, so a hidden page asks none.
@@ -57,13 +62,20 @@ export function ScanView() {
         <DevicePicker
           devices={devices}
           selected={selected}
-          status={status.data}
+          status={status.error ? GONE : status.data}
           onSelect={setStored}
         />
         {devices.error ? <ErrorNotice error={devices.error} /> : null}
-        {capabilities.error ? (
-          <ErrorNotice error={capabilities.error}>
-            <button onClick={capabilities.reload}>Try again</button>
+        {failure ? (
+          <ErrorNotice error={failure}>
+            <button
+              onClick={() => {
+                capabilities.reload();
+                workflows.reload();
+              }}
+            >
+              Try again
+            </button>
           </ErrorNotice>
         ) : null}
       </div>
@@ -78,6 +90,9 @@ export function ScanView() {
     </div>
   );
 }
+
+/** What is shown of a scanner that does not answer, whatever it said last. */
+const GONE: DeviceStatus = { state: "unreachable", feeder: null, active_jobs: 0, detail: "" };
 
 function ScanForm({
   device,
@@ -99,10 +114,12 @@ function ScanForm({
   const [name, setName] = useState("");
   const [preview, setPreview] = useState<{ job: string; page: string | null } | null>(null);
   /** The document of the last scan, and what is still to be done with it. */
-  const [result, setResult] = useState<Outcome | null>(null);
+  const [result, setResult] = useKept<Outcome | null>(`result ${device}`, null);
   const [passes, setPasses] = useState(4);
   const [deep, setDeep] = useState(false);
-  const [shownJobs, setShownJobs] = useState<string[]>([]);
+  const [shownJobs, setShownJobs] = useKept<string[]>(`shown ${device}`, []);
+  const { recall } = jobs;
+  useEffect(() => recall(shownJobs), [recall, shownJobs]);
   const choosing = useAction();
   // Answers can overtake each other. Only the one to the last choice counts.
   const choice = useRef(0);
@@ -158,6 +175,7 @@ function ScanForm({
 
   const problems = useProblems(device, request);
   const tracked = jobs.jobs.filter(({ job }) => shownJobs.includes(job.id));
+  const done = tracked.length === shownJobs.length && tracked.every((t) => hasEnded(t.job.state));
 
   // The preview's page, once it has arrived.
   const previewJob = jobs.jobs.find(({ job }) => job.id === preview?.job);
@@ -184,11 +202,12 @@ function ScanForm({
       });
       const { document } = accepted;
       const step = averaging ? "average" : workflow === "photo_split" ? "photos" : null;
-      setResult(document ? { id: document.id, step, deep } : null);
+      setResult(document ? { id: document.id, step, deep, report: null } : null);
       setShownJobs(accepted.jobs.map((job) => job.id));
     });
 
   const averaging = workflow === "multi_pass";
+  const tooMany = averaging && (request?.regions.length ?? 0) > 1;
   const unresolved = answer && "closest" in answer ? answer : null;
   return (
     <>
@@ -278,6 +297,11 @@ function ScanForm({
             </p>
           </div>
         ) : null}
+        {tooMany ? (
+          <p className="notice" role="alert">
+            Averaging makes one page of all the scans, so it takes one area. Remove the others.
+          </p>
+        ) : null}
         <label className="field">
           Name of the document
           <input value={name} onChange={(e) => setName(e.target.value)} maxLength={200} />
@@ -285,7 +309,7 @@ function ScanForm({
         {starting.error ? <ErrorNotice error={starting.error} onDismiss={starting.clear} /> : null}
         <button
           className="main big"
-          disabled={!request || busy || starting.busy || problems.length > 0}
+          disabled={!request || busy || starting.busy || tooMany || problems.length > 0}
           onClick={scan}
         >
           {busy ? "Scanning…" : "Scan"}
@@ -296,12 +320,9 @@ function ScanForm({
           <JobCard
             key={each.job.id}
             tracked={each}
-            onResumed={() =>
-              setShownJobs(
-                jobs.jobs
-                  .filter(({ job }) => job.document === each.job.document)
-                  .map(({ job }) => job.id),
-              )
+            // It takes the place of the one that it goes on from.
+            onResumed={(next) =>
+              setShownJobs((shown) => shown.map((id) => (id === each.job.id ? next : id)))
             }
           />
         ))}
@@ -309,11 +330,14 @@ function ScanForm({
           <Result
             key={result.id}
             id={result.id}
-            done={tracked.every(({ job }) => hasEnded(job.state))}
+            done={done}
+            complete={done && tracked.every(({ job }) => job.state === "completed")}
+            wanted={shownJobs.length}
             outcome={result}
             device={device}
             onStarted={setShownJobs}
-            onReplaced={(id) => setResult({ id, step: null, deep: false })}
+            onReplaced={(id) => setResult({ id, step: null, deep: false, report: null })}
+            onAveraged={(report) => setResult({ ...result, step: null, report })}
           />
         ) : null}
         {source && request && !source.multi_page ? (
@@ -335,31 +359,41 @@ function ScanForm({
 }
 
 /** `step` is what is left to do with the scans once they are there. */
-type Outcome = { id: string; step: "photos" | "average" | null; deep: boolean };
-
-/** Stands for a report that could not be had, when the scans have been averaged all the same. */
-const UNKNOWN: StageReport = { stage: "average", outcome: "applied", code: "", details: {} };
+type Outcome = {
+  id: string;
+  step: "photos" | "average" | null;
+  deep: boolean;
+  /** What averaging did, once it has been done. */
+  report: StageReport | null;
+};
 
 /** The document that a scan goes into, growing as pages arrive, with the steps its workflow still has. */
 function Result({
   id,
   done,
+  complete,
+  wanted,
   outcome,
   device,
   onStarted,
   onReplaced,
+  onAveraged,
 }: {
   id: string;
   done: boolean;
+  /** Whether every scan has come to its proper end. */
+  complete: boolean;
+  wanted: number;
   outcome: Outcome;
   device: string;
   onStarted: (jobs: string[]) => void;
   onReplaced: (document: string) => void;
+  onAveraged: (report: StageReport | null) => void;
 }) {
   const { news, jobs } = useJobs();
   const document = useLoaded(id, () => api.document(id));
   const { reload } = document;
-  const [report, setReport] = useState<StageReport | null>(null);
+  const [anyway, setAnyway] = useState(false);
   useEffect(() => {
     if (news) reload();
   }, [news, reload]);
@@ -380,23 +414,46 @@ function Result({
     );
   }
   if (!first) return null;
-  const allArrived = jobs.filter(({ job }) => job.document === id);
-  if (outcome.step === "average" && !report) {
-    if (!done || !allArrived.every(({ job }) => job.state === "completed")) {
-      return <p className="soft">{count(pages.length, "scan")} so far…</p>;
-    }
+  const editor = (
+    <a className="button" href={`#/documents/${id}`}>
+      Edit and export
+    </a>
+  );
+  if (outcome.step === "average" && !done) {
+    return <p className="soft">{count(pages.length, "scan")} so far…</p>;
+  }
+  if (outcome.step === "average" && !complete && !anyway) {
+    return (
+      <section className="card stack" aria-label="Averaging">
+        <p role="status">
+          {pages.length} of {wanted} scans arrived.
+        </p>
+        <div className="row">
+          {pages.length > 1 ? (
+            <button className="main" onClick={() => setAnyway(true)}>
+              Average these
+            </button>
+          ) : null}
+          {editor}
+        </div>
+      </section>
+    );
+  }
+  // One page: it has been done already, in another tab or in the document.
+  if (outcome.step === "average" && pages.length > 1) {
     return (
       <Averaging
         document={document.data}
         deep={outcome.deep}
-        onCombined={(made, found) => {
+        onCombined={(made, report) => {
           document.set(made);
-          setReport(found ?? UNKNOWN);
+          onAveraged(report);
         }}
       />
     );
   }
-  if (outcome.step === "photos" && done) {
+  // Several pages are areas that a person has drawn, so the photos are apart already.
+  if (outcome.step === "photos" && done && pages.length === 1) {
     return (
       <PhotoReview
         page={first.page}
@@ -414,13 +471,9 @@ function Result({
       <div className="row">
         <h2>{name ? name : "Scanned pages"}</h2>
         <span className="soft">{count(pages.length, "page")}</span>
-        {done ? (
-          <a className="button" href={`#/documents/${id}`}>
-            Edit and export
-          </a>
-        ) : null}
+        {done ? editor : null}
       </div>
-      {report && report !== UNKNOWN ? <AveragingReport report={report} /> : null}
+      {outcome.report ? <AveragingReport report={outcome.report} /> : null}
       <PageStrip document={document.data} onChange={document.set} />
     </section>
   );
@@ -450,7 +503,12 @@ function useProblems(device: string, request: ScanRequest | null): Problem[] {
     const stop = new AbortController();
     const timer = setTimeout(() => {
       api.validate(device, request, stop.signal).then(
-        (answer) => setFound({ request, problems: answer.problems }),
+        (answer) =>
+          setFound({
+            request,
+            // Then the service makes a scan of each area, so it is no problem for anyone.
+            problems: answer.problems.filter((p) => p.code !== "multiple_regions_unsupported"),
+          }),
         () => undefined, // scanning will say what is wrong
       );
     }, 200);

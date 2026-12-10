@@ -4010,6 +4010,83 @@
     ]
    }
   },
+  "/api/events": {
+   "get": {
+    "description": "The events of several jobs in one stream, which ends with the last of them.\n\nA browser opens six connections to a service and no more, and one scan can be sixteen jobs.",
+    "operationId": "events_of_jobs_api_events_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "job",
+      "required": true,
+      "schema": {
+       "items": {
+        "type": "string"
+       },
+       "maxItems": 64,
+       "minItems": 1,
+       "title": "Job",
+       "type": "array"
+      }
+     },
+     {
+      "description": "Cancel the jobs when this connection goes away and stays away",
+      "in": "query",
+      "name": "owner",
+      "required": false,
+      "schema": {
+       "default": false,
+       "description": "Cancel the jobs when this connection goes away and stays away",
+       "title": "Owner",
+       "type": "boolean"
+      }
+     },
+     {
+      "in": "header",
+      "name": "last-event-id",
+      "required": false,
+      "schema": {
+       "default": 0,
+       "minimum": 0,
+       "title": "Last-Event-Id",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "text/event-stream": {}
+      },
+      "description": "Server-sent events"
+     },
+     "4XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "Refused"
+     },
+     "5XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "The device or the service failed"
+     }
+    },
+    "summary": "Events Of Jobs",
+    "tags": [
+     "scans"
+    ]
+   }
+  },
   "/api/exports/{id}/{number}": {
    "get": {
     "operationId": "download_api_exports__id___number__get",
@@ -4296,13 +4373,13 @@
       }
      },
      {
-      "description": "Cancel the job when this connection goes away and stays away",
+      "description": "Cancel the jobs when this connection goes away and stays away",
       "in": "query",
       "name": "owner",
       "required": false,
       "schema": {
        "default": false,
-       "description": "Cancel the job when this connection goes away and stays away",
+       "description": "Cancel the jobs when this connection goes away and stays away",
        "title": "Owner",
        "type": "boolean"
       }

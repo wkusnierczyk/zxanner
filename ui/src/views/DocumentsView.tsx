@@ -6,6 +6,7 @@ import { ErrorNotice } from "../components/ErrorNotice";
 import { ExportPanel } from "../components/ExportPanel";
 import { PageStrip } from "../components/PageStrip";
 import { RecipeEditor } from "../components/RecipeEditor";
+import { Unfinished } from "../components/Unfinished";
 import { useAction, useLoaded, useRoute } from "../lib/hooks";
 import { useJobs } from "../lib/jobs";
 import { count, plain, when } from "../lib/text";
@@ -66,14 +67,17 @@ function DocumentEditor({ id }: { id: string }) {
   const { preset } = document.data;
   const output = presets.data.find((p) => p.preset.name === preset)?.preset.output ?? null;
   return (
-    <Editor
-      document={document.data}
-      onChange={document.set}
-      recipes={recipes.data}
-      onSaved={recipes.reload}
-      catalogue={stages.data}
-      output={output}
-    />
+    <div className="stack">
+      <Unfinished document={document.data} onChange={document.set} onNews={document.reload} />
+      <Editor
+        document={document.data}
+        onChange={document.set}
+        recipes={recipes.data}
+        onSaved={recipes.reload}
+        catalogue={stages.data}
+        output={output}
+      />
+    </div>
   );
 }
 
