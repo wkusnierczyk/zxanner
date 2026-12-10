@@ -1,6 +1,9 @@
 import asyncio
+import threading
+import time
 from collections.abc import AsyncIterator, Callable
 from dataclasses import dataclass, field
+from typing import Any
 
 import numpy as np
 import pytest
@@ -297,3 +300,41 @@ async def test_workflows_follow_the_capabilities(bench: Make) -> None:
     assert all(
         w.needs for w in workflows((await bench("duplex-adf")).capabilities) if not w.available
     )
+
+
+async def test_what_the_device_said_stays_with_a_failed_job(
+    bench: Make, caplog: pytest.LogCaptureFixture
+) -> None:
+    b = await bench(faults=Faults(busy=5))
+    job = await b.scan("flatbed")
+    assert job.state is JobState.BUSY
+    assert job.backend_detail["http_status"] == 503
+    assert b.runner.storage.job(job.id).backend_detail == job.backend_detail
+    assert f"job {job.id}" in caplog.text
+    assert "503" in caplog.text
+
+
+async def test_a_page_that_is_being_stored_when_the_scan_is_stopped_is_kept(
+    bench: Make, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    b = await bench(sheets=3)
+    storing = threading.Event()
+    store = b.runner._store
+
+    def slowly(*args: Any) -> Any:
+        storing.set()
+        time.sleep(0.3)
+        return store(*args)
+
+    monkeypatch.setattr(b.runner, "_store", slowly)
+    document = b.storage.create_document().id
+    task = asyncio.create_task(b.scan("feeder", document=document))
+    await asyncio.to_thread(storing.wait)
+    task.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await task
+    (job,) = b.storage.jobs()
+    (page,) = b.storage.pages()
+    assert job.state.terminal
+    assert job.pages == (page.id,)
+    assert [entry.page for entry in b.storage.document(document).pages] == [page.id]

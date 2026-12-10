@@ -108,36 +108,41 @@ class Jobs:
             queue.put_nowait(event)
 
     async def events(self, job: str, after: int = 0) -> AsyncGenerator[Event | None]:
-        """A job's events from the one after `after` until it has ended. `None` is a sign of life."""
-        queue: asyncio.Queue[Event] = asyncio.Queue()
-        # Listening starts before looking back, so that nothing falls in between.
-        self._listeners[job].add(queue)
+        """A job's events from the one after `after` until it has ended. `None` is a sign of life.
+
+        They are read from the storage, where the runner puts them before it tells anyone. So nothing is
+        missed, and a job that another process runs or has closed ends here as well.
+        """
+        told: asyncio.Queue[Event] = asyncio.Queue()
+        self._listeners[job].add(told)
+        last = after
         try:
-            self.app.storage.job(job)  # raises when there is no such job
-            last = after
-            for id, kind, body in self.app.storage.events(job, after):
-                last = id
-                event = Event(id, job, kind, json.loads(body))
-                yield event
-                if _final(event):
-                    return
-            if after and self.app.storage.job(job).state.terminal and queue.empty():
-                return
             while True:
+                record = self.app.storage.job(job)  # raises when there is no such job
+                for id, kind, body in self.app.storage.events(job, last):
+                    last = id
+                    event = Event(id, job, kind, json.loads(body))
+                    yield event
+                    if _final(event):
+                        return
+                if record.state.terminal:
+                    if not self._told_its_end(job):
+                        # The index was built anew, and events are in no file.
+                        end = {"state": record.state.value, "detail": record.detail}
+                        yield Event(last, job, "state_changed", end)
+                    return
                 try:
-                    event = await asyncio.wait_for(queue.get(), KEEP_ALIVE)
+                    await asyncio.wait_for(told.get(), KEEP_ALIVE)
                 except TimeoutError:
                     yield None
-                    continue
-                if event.id <= last:
-                    continue
-                yield event
-                if _final(event):
-                    return
         finally:
-            self._listeners[job].discard(queue)
+            self._listeners[job].discard(told)
             if not self._listeners[job]:
                 self._listeners.pop(job, None)
+
+    def _told_its_end(self, job: str) -> bool:
+        stored = self.app.storage.events(job)
+        return any(_final(Event(id, job, kind, json.loads(body))) for id, kind, body in stored)
 
     # Owners
 

@@ -1,3 +1,5 @@
+import sqlite3
+
 import httpx
 from service_bench import Fake, Service
 
@@ -76,6 +78,12 @@ def test_every_failure_has_the_same_shape(service: Service, fake: Fake) -> None:
 def test_backends_and_health(service: Service) -> None:
     assert {"name": "escl", "available": True, "detail": ""} in service.http.get("/backends").json()
     assert service.http.get("/health").json()["status"] == "ok"
+    with sqlite3.connect(service.data / "zxanner.sqlite") as index:
+        index.execute("ALTER TABLE documents RENAME TO gone")
+    ill = service.http.get("/health")
+    assert (ill.status_code, ill.json()["code"]) == (503, "storage_unusable")
+    with sqlite3.connect(service.data / "zxanner.sqlite") as index:
+        index.execute("ALTER TABLE gone RENAME TO documents")
 
 
 def test_a_name_that_is_not_the_services_is_refused(service: Service) -> None:

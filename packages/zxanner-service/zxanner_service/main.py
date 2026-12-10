@@ -20,7 +20,7 @@ from zxanner_service import __version__, web
 from zxanner_service.errors import RESPONSES, install
 from zxanner_service.hosts import HostCheck
 from zxanner_service.routes import book, devices, documents, pages, scans
-from zxanner_service.state import State
+from zxanner_service.state import Shared, State
 
 log = logging.getLogger(__name__)
 
@@ -64,7 +64,9 @@ def create_app(data: Path | None = None, *, look_around: bool = True) -> FastAPI
     api = APIRouter(prefix=PREFIX, responses=RESPONSES)
 
     @api.get("/health", tags=["service"])
-    async def health() -> Health:
+    async def health(state: Shared) -> Health:
+        """Whether scans can be kept and found again; if not, 503 and why."""
+        state.app.storage.check()
         return Health(status="ok", version=__version__)
 
     for part in (devices, scans, pages, documents, book):
@@ -91,9 +93,18 @@ async def _look_around(state: State) -> None:
         log.warning("looking for devices: %s", error)
 
 
+def show_log() -> None:
+    """Shows what zxanner has to say from INFO on, unless more has been asked for already."""
+    if logging.getLogger().isEnabledFor(logging.INFO):
+        return
+    logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s", force=True)
+    logging.getLogger("httpx").setLevel(logging.WARNING)  # each question to a scanner, every 2 s
+
+
 def serve(data: Path | None = None, host: str | None = None, port: int | None = None) -> None:
     """Runs the service until it is stopped."""
     config = load_config((data or data_folder()).expanduser())
+    show_log()
     uvicorn.run(
         create_app(data),
         host=host or config.host,

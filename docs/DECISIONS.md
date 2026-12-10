@@ -232,6 +232,19 @@ nothing could be done with them.
   read still ends the job as failed, with its pages kept.
 - **An answer has to end:** 4 MB for XML, 1.2 GB for a page, unpacked, and 15 minutes.
 
+### D-024. A failed job keeps what the device said
+
+*Date:* 2026-12-10. *Status:* provisional.
+
+`detail` is for people and `state` for programs; neither says what a device really answered, which is the first
+thing to look at when one behaves unexpectedly. The contract gains `backend_detail` in a job: for eSCL the HTTP
+status, the address and the first 500 characters of the answer. It is free in form, because it belongs to the
+backend, and nothing may depend on it. It is also in the log, which stays on the machine.
+
+`GET /health` answers 503 when scans could not be kept or found again: an index that cannot be read, a folder that
+cannot be written to, less than 200 MB left. The events of a job end for every job that has ended, also one that a
+crash or another process closed, if need be with its last state alone.
+
 ## Open questions
 
 The design's [open questions](DESIGN.md#open-questions), what answers each, and the default in use

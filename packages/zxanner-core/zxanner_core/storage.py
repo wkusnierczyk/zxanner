@@ -7,8 +7,10 @@ nothing here changes or deletes one. Deleting is `zxanner_core.maintenance`, on 
 from __future__ import annotations
 
 import hashlib
+import json
 import os
 import secrets
+import shutil
 import sqlite3
 import tempfile
 import threading
@@ -40,6 +42,9 @@ SUFFIXES: Final = {
     "image/bmp": ".bmp",
     "application/pdf": ".pdf",
 }
+
+#: Bytes below which the next pages may not fit.
+LEAST_FREE: Final = 200_000_000
 
 SCHEMA: Final = """
 CREATE TABLE IF NOT EXISTS devices (id TEXT PRIMARY KEY, body TEXT NOT NULL);
@@ -82,6 +87,11 @@ class Damaged(StorageError):
         super().__init__("master_damaged", f"the master of {page} is not what was stored")
 
 
+class Unusable(StorageError):
+    def __init__(self, message: str) -> None:
+        super().__init__("storage_unusable", message)
+
+
 class Storage:
     """Safe to use from several threads, and the index from several processes."""
 
@@ -105,6 +115,18 @@ class Storage:
 
     def __exit__(self, *_: object) -> None:
         self.close()
+
+    def check(self) -> None:
+        """Raises `Unusable` when nothing could be kept here, or found again."""
+        try:
+            for table in ("devices", "jobs", "pages", "documents", "events"):
+                self._one(f"SELECT 1 FROM {table} LIMIT 1")
+        except sqlite3.Error as error:
+            raise Unusable(f"the index cannot be read: {error}") from error
+        if not os.access(self.root / "masters", os.W_OK):
+            raise Unusable(f"{self.root} cannot be written to")
+        if (free := shutil.disk_usage(self.root).free) < LEAST_FREE:
+            raise Unusable(f"{self.root} has {free // 1_000_000} MB left")
 
     # Devices
 
@@ -228,6 +250,7 @@ class Storage:
             if not job.state.terminal:
                 changes = {"state": JobState.INTERRUPTED, "detail": "the service stopped"}
                 closed.append(self.store_job(job.model_copy(update=changes)))
+                self.add_event(job.id, "state_changed", json.dumps(changes))
         return closed
 
     def add_event(self, job: str, kind: str, body: str) -> int:
