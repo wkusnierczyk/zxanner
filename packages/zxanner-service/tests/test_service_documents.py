@@ -194,3 +194,19 @@ def test_the_contract_names_every_failure() -> None:
     for path, operations in document["paths"].items():
         for method, operation in operations.items():
             assert {"4XX", "5XX"} <= operation["responses"].keys(), f"{method} {path}"
+
+
+def test_passes_are_combined(service: Service, fake: Fake) -> None:
+    device = service.connect(fake(platen=photo_sheet(3)))
+    accepted = service.run(device, workflow="multi_pass", passes=4)
+    assert [job["state"] for job in accepted["jobs"]] == ["completed"] * 4
+    where = f"/documents/{accepted['document']['id']}"
+    assert len(service.http.get(where).json()["pages"]) == 4
+    combined = service.http.post(f"{where}/combine", json={}).json()
+    (page,) = combined["pages"]
+    stage = page["recipe"]["stages"][0]
+    assert (stage["stage"], len(stage["pages"])) == ("average", 3)
+    again = service.http.post(f"{where}/combine", json={})
+    assert (again.status_code, again.json()["code"]) == (409, "passes_differ")
+    too_many = service.scan(device, passes=99)
+    assert too_many.json()["code"] == "invalid_request"

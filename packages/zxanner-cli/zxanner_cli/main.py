@@ -413,6 +413,45 @@ def split(
     _run(run, quiet=json)
 
 
+@app.command()
+def average(
+    device: Device,
+    passes: Annotated[int, typer.Option(min=2, max=16, help="How many times to scan.")] = 4,
+    color: Color = None,
+    resolution: Dpi = None,
+    region: Annotated[
+        list[str] | None, typer.Option(help="x,y,width,height in mm; one at most.")
+    ] = None,
+    deep: Annotated[bool, typer.Option("--deep", help="Keep 16 bits of what that gives.")] = False,
+    recipe: RecipeName = None,
+    name: Name = "",
+    export: ExportTo = None,
+    timeout: Timeout = 3,
+    json: Json = False,
+) -> None:
+    """Scan the glass several times and average, for less noise.
+
+    Four passes halve the noise, sixteen quarter it. Nothing may move on the glass meanwhile.
+    """
+    if len(region or []) > 1:
+        raise typer.BadParameter("passes are of one region")
+
+    async def run(session: Session) -> None:
+        found = await session.device(device, timeout)
+        wish = _wish("flatbed", color, resolution, None, None, None, recipe, name, region)
+        async with _scanning(session, json=json, ask=False) as scanning:
+            whole = await scanning.run(found, wish, "multi_pass", passes=passes)
+            document = await session.combine(whole.id, deep)
+            if not json:
+                (page,) = document.pages
+                _, reports = await session.render(await session.page(page.page), page.recipe, 0)
+                print_reports(reports[:1])
+            output = PresetOutput(format="png" if deep else "tiff") if export is not None else None
+            await scanning.finish(document, output, export)
+
+    _run(run, quiet=json)
+
+
 # What was scanned
 
 

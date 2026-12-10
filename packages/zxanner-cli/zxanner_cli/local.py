@@ -19,7 +19,7 @@ from zxanner_core.recipe import Recipe, RecipeChoice
 from zxanner_core.records import Document, Duplex, JobRecord, PageRecord
 from zxanner_core.runner import Event
 from zxanner_core.stages import StageReport
-from zxanner_core.workflows import finish_duplex, split_photos
+from zxanner_core.workflows import combine, finish_duplex, split_photos
 from zxanner_core.workflows.duplex import turn_over
 from zxanner_device.backend import DeviceDescriptor, DeviceStatus, ScanRequest
 from zxanner_device.capabilities import Capabilities
@@ -69,6 +69,7 @@ class Session(Protocol):
     async def turn_over(self, document: str) -> Document: ...
     async def finish_duplex(self, document: str, order: Order) -> Document: ...
     async def split(self, page: str, name: str) -> Document: ...
+    async def combine(self, document: str, deep: bool) -> Document: ...
     async def make_profile(self, page: str, reference: str) -> ProfileReport: ...
     async def profiles(self, device: str) -> list[ProfileReport]: ...
     async def delete_profile(self, device: str, source: str) -> None: ...
@@ -184,6 +185,9 @@ class LocalSession:
     async def split(self, page: str, name: str) -> Document:
         record = self.app.storage.page(page)
         return await asyncio.to_thread(split_photos, self.app.storage, record, name=name)
+
+    async def combine(self, document: str, deep: bool) -> Document:
+        return combine(self.app.storage, self.app.recipes, document, deep=deep)
 
     async def make_profile(self, page: str, reference: str) -> ProfileReport:
         record = self.app.storage.page(page)

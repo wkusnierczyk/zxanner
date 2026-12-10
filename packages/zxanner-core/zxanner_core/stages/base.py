@@ -8,6 +8,7 @@ resolution and on the reduced proxy that a preview uses.
 from __future__ import annotations
 
 import hashlib
+from collections.abc import Callable
 from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
@@ -44,6 +45,8 @@ class Context:
     #: The directory of the device the page came from, for profiles; `None` when there is none.
     device_folder: Path | None = None
     source: str = ""
+    #: Another page as it was scanned, for a stage that puts several together.
+    load: Callable[[str], Raster] | None = None
 
 
 @dataclass(frozen=True)

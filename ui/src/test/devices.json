@@ -338,6 +338,15 @@
     ],
     "available": true,
     "needs": ""
+   },
+   {
+    "name": "multi_pass",
+    "title": "Several scans of one thing, averaged",
+    "sources": [
+     "flatbed"
+    ],
+    "available": true,
+    "needs": ""
    }
   ],
   "requests": {
@@ -583,6 +592,13 @@
     "sources": [],
     "available": false,
     "needs": "a flatbed"
+   },
+   {
+    "name": "multi_pass",
+    "title": "Several scans of one thing, averaged",
+    "sources": [],
+    "available": false,
+    "needs": "a flatbed"
    }
   ],
   "requests": {
@@ -724,6 +740,15 @@
    {
     "name": "photo_split",
     "title": "Several photos at once",
+    "sources": [
+     "flatbed"
+    ],
+    "available": true,
+    "needs": ""
+   },
+   {
+    "name": "multi_pass",
+    "title": "Several scans of one thing, averaged",
     "sources": [
      "flatbed"
     ],

@@ -2,7 +2,7 @@
  "components": {
   "schemas": {
    "Accepted": {
-    "description": "Several jobs only for several regions on a device that takes one at a time.",
+    "description": "Several jobs for several passes, or for several regions on a device that takes one at a time.",
     "properties": {
      "document": {
       "anyOf": [
@@ -257,6 +257,18 @@
     ],
     "title": "ColorMode",
     "type": "string"
+   },
+   "Combine": {
+    "properties": {
+     "deep": {
+      "default": false,
+      "description": "Keep the finer levels that averaging makes, in 16 bits",
+      "title": "Deep",
+      "type": "boolean"
+     }
+    },
+    "title": "Combine",
+    "type": "object"
    },
    "Connect": {
     "properties": {
@@ -2211,6 +2223,14 @@
       "title": "Name",
       "type": "string"
      },
+     "passes": {
+      "default": 1,
+      "description": "Scan the same this many times, for `POST /documents/{id}/combine` to average",
+      "maximum": 16.0,
+      "minimum": 1.0,
+      "title": "Passes",
+      "type": "integer"
+     },
      "preset": {
       "anyOf": [
        {
@@ -2250,7 +2270,8 @@
          "batch",
          "duplex",
          "manual_duplex",
-         "photo_split"
+         "photo_split",
+         "multi_pass"
         ],
         "type": "string"
        },
@@ -3723,6 +3744,70 @@
     "summary": "Change Document",
     "tags": [
      "documents"
+    ]
+   }
+  },
+  "/api/documents/{id}/combine": {
+   "post": {
+    "description": "Makes one page of a document whose pages are scans of the same thing. The scans stay as they are;\nthe page's recipe begins with averaging them.",
+    "operationId": "combine_passes_api_documents__id__combine_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "title": "Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/Combine"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Document"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "4XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "Refused"
+     },
+     "5XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "The device or the service failed"
+     }
+    },
+    "summary": "Combine Passes",
+    "tags": [
+     "documents",
+     "multi-pass"
     ]
    }
   },

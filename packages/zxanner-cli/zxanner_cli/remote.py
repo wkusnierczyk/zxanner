@@ -197,6 +197,10 @@ class RemoteSession:
             await self._ask("POST", f"/pages/{page}/split", {"name": name})
         )
 
+    async def combine(self, document: str, deep: bool) -> Document:
+        answer = await self._ask("POST", f"/documents/{document}/combine", {"deep": deep})
+        return Document.model_validate(answer)
+
     async def make_profile(self, page: str, reference: str) -> ProfileReport:
         answer = await self._ask("POST", f"/pages/{page}/profile", {"reference": reference})
         return ProfileReport.model_validate(answer)

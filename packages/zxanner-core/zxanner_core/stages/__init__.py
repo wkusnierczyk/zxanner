@@ -2,7 +2,7 @@
 
 from typing import Any
 
-from zxanner_core.stages import color, document, geometry, tone
+from zxanner_core.stages import color, document, geometry, repair, tone
 from zxanner_core.stages.base import STAGES, Context, Outcome, Result, Stage, StageReport
 
 __all__ = [
@@ -16,6 +16,7 @@ __all__ = [
     "color",
     "document",
     "geometry",
+    "repair",
     "tone",
 ]
 

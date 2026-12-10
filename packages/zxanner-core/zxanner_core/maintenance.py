@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+from zxanner_core.recipe import Recipe
 from zxanner_core.records import Document
+from zxanner_core.stages.repair import Average
 from zxanner_core.storage import NotFound, Storage, StorageError
 
 
@@ -12,8 +14,14 @@ class InUse(StorageError):
 
 
 def _held(document: Document) -> set[str]:
+    """The pages a document cannot do without: its own, and those that a recipe averages into them."""
     waiting = document.duplex.fronts + document.duplex.backs if document.duplex else ()
-    return {entry.page for entry in document.pages + waiting}
+    entries = document.pages + waiting
+    held = {entry.page for entry in entries}
+    for recipe in (document.recipe, *(entry.recipe for entry in entries)):
+        if isinstance(recipe, Recipe):
+            held |= {p for s in recipe.stages if isinstance(s, Average) for p in s.pages}
+    return held
 
 
 def delete_master(storage: Storage, page: str) -> None:

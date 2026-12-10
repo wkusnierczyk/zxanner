@@ -200,6 +200,22 @@ the profile, since any table can be made to fit the patches it was made from.
 The contract gains `pages/{id}/target` and `/profile`, and `devices/{id}/profiles`. Colour conversion works in
 8 bits a channel; a 16-bit page loses the rest, and its report says so.
 
+### D-022. Averaging is a stage that names its scans; descreening is one filter
+
+*Date:* 2026-12-10. *Status:* provisional.
+
+Several passes become one page whose recipe begins with `average`, which holds the ids of the other scans. All of
+them stay as masters, so the averaging can be undone or done again, and maintenance counts them as used. Passes are
+laid over each other by one movement fitted to the whole page; one that still disagrees by more than half a pixel
+is left out, and if none fits the page goes through with `not_repeatable`, which answers the design's worry about
+carriages that do not repeat.
+
+Descreening is a low-pass filter set by the screen it finds. Taking out the peaks of the spectrum one by one was
+built and measured, and did worse at every setting. What is left beats the best plain blur by 3 to 11 % on made-up
+prints (`descreen.csv`): a modest gain, whose real use is that nobody has to find the blur.
+
+The contract gains `passes` in `POST /scans` and `POST /documents/{id}/combine`.
+
 ## Open questions
 
 The design's [open questions](DESIGN.md#open-questions), what answers each, and the default in use

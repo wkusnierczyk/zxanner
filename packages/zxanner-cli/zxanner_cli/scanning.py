@@ -104,12 +104,12 @@ class Scanning:
         )
 
     async def run(
-        self, device: DeviceDescriptor, wish: Wish, workflow: str | None = None
+        self, device: DeviceDescriptor, wish: Wish, workflow: str | None = None, passes: int = 1
     ) -> Document:
         requests, way, preset = await self.plan(device, wish, workflow)
         self.say(describe_request(requests[0]))
         document = await self.document(wish, preset, duplex=way == "manual_duplex")
-        for request in requests:
+        for request in [each for each in requests for _ in range(passes)]:
             await self.batch(device, request, way, document.id, wish.preset)
         if way == "manual_duplex":
             return await self.backs(device, requests[0], document.id, wish.preset)
