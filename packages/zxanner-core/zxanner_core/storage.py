@@ -23,7 +23,15 @@ from zxanner_device.backend import DeliveredPage, DeviceDescriptor, DeviceId
 from zxanner_device.capabilities import Capabilities, Model
 
 from zxanner_core.recipe import RecipeChoice
-from zxanner_core.records import Document, DocumentPage, JobRecord, JobState, PageRecord, now
+from zxanner_core.records import (
+    Document,
+    DocumentPage,
+    Duplex,
+    JobRecord,
+    JobState,
+    PageRecord,
+    now,
+)
 
 SUFFIXES: Final = {
     "image/jpeg": ".jpg",
@@ -140,7 +148,7 @@ class Storage:
     ) -> PageRecord:
         if job.request is None:
             raise ValueError("a page comes from a job with a request")
-        id = _new_id()
+        id = new_id()
         file = id + SUFFIXES.get(page.mime, ".bin")
         source = capabilities.source(job.request.source)
         formats = {f.mime: f.lossless for f in source.formats} if source else {}
@@ -245,8 +253,11 @@ class Storage:
         name: str = "",
         recipe: RecipeChoice = None,
         preset: str | None = None,
+        duplex: Duplex | None = None,
     ) -> Document:
-        document = Document(id=_new_id(), name=name, pages=pages, recipe=recipe, preset=preset)
+        document = Document(
+            id=new_id(), name=name, pages=pages, recipe=recipe, preset=preset, duplex=duplex
+        )
         self._check_pages(document)
         self._write_document(document)
         return document
@@ -323,7 +334,8 @@ class Storage:
     # Inside
 
     def _check_pages(self, document: Document) -> None:
-        for entry in document.pages:
+        waiting = document.duplex.fronts + document.duplex.backs if document.duplex else ()
+        for entry in document.pages + waiting:
             self.page(entry.page)
 
     def _write_document(self, document: Document) -> None:
@@ -373,7 +385,7 @@ class Storage:
             return self._index.execute(query, values).fetchall()
 
 
-def _new_id() -> str:
+def new_id() -> str:
     """Sorts by time, and is safe in a file name and a URL."""
     return f"{now():%Y%m%d%H%M%S}-{secrets.token_hex(4)}"
 

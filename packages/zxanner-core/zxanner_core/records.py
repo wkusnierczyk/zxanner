@@ -106,6 +106,18 @@ class DocumentPage(Model):
     page: str
     rotate: Literal[0, 90, 180, 270] = 0
     recipe: RecipeChoice = None
+    #: Looked empty when it arrived. It stays until a person takes it out.
+    blank: bool = False
+
+
+class Duplex(Model):
+    """A two-sided stack scanned one side at a time, until both sides are put together."""
+
+    side: Literal["fronts", "backs"] = "fronts"
+    fronts: tuple[DocumentPage, ...] = ()
+    backs: tuple[DocumentPage, ...] = ()
+    #: Turning a stack over puts the last sheet first.
+    reversed: bool = True
 
 
 class Document(Model):
@@ -115,6 +127,7 @@ class Document(Model):
     #: For every page that has none of its own.
     recipe: RecipeChoice = None
     preset: str | None = None
+    duplex: Duplex | None = None
     created: datetime = Field(default_factory=now)
     modified: datetime = Field(default_factory=now)
     #: Goes up with each change, so that two editors do not overwrite each other unseen.

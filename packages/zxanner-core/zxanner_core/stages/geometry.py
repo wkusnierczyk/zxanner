@@ -64,7 +64,7 @@ def _border_level(grey: Pixels) -> int:
     return int(np.median(np.concatenate([s.ravel() for s in strips])))
 
 
-def _fill(raster: Raster) -> tuple[float, ...]:
+def border_color(raster: Raster) -> tuple[float, ...]:
     """The colour at the page's edges, for what a turn uncovers."""
     edge = max(min(raster.height, raster.width) // 100, 1)
     pixels = raster.pixels
@@ -83,7 +83,7 @@ def rotate_by(raster: Raster, degrees: float) -> Raster:
         (raster.width, raster.height),
         flags=cv2.INTER_NEAREST if raster.bilevel else cv2.INTER_CUBIC,
         borderMode=cv2.BORDER_CONSTANT,
-        borderValue=_fill(raster),
+        borderValue=border_color(raster),
     )
     return raster.with_pixels(pixels, bilevel=raster.bilevel)
 
@@ -233,3 +233,35 @@ class AutoOrient(Stage):
         if degrees == 0:
             return unchanged(raster, **found)
         return Result(turn(raster, degrees), details=found)
+
+
+@stage
+class Extract(Stage):
+    """Cut out a rectangle that may lie at an angle, and straighten it."""
+
+    group: ClassVar[str] = "geometry"
+    stage: Literal["extract"] = "extract"
+    x: float = Field(default=50, description="The centre, from the left edge, in mm")
+    y: float = Field(default=50, description="The centre, from the top edge, in mm")
+    width: float = Field(default=50, gt=0, description="In mm")
+    height: float = Field(default=50, gt=0, description="In mm")
+    angle: float = Field(default=0, ge=-45, le=45, description="Clockwise, in degrees")
+
+    def apply(self, raster: Raster, context: Context) -> Result:
+        centre = raster.px(self.x), raster.px(self.y, "y")
+        if not (0 <= centre[0] <= raster.width and 0 <= centre[1] <= raster.height):
+            return passed_through(raster, "outside_page")
+        width = max(round(raster.px(self.width)), 1)
+        height = max(round(raster.px(self.height, "y")), 1)
+        matrix = cv2.getRotationMatrix2D(centre, self.angle, 1.0)
+        matrix[0, 2] += (width - 1) / 2 - centre[0]
+        matrix[1, 2] += (height - 1) / 2 - centre[1]
+        pixels = cv2.warpAffine(
+            raster.pixels,
+            matrix,
+            (width, height),
+            flags=cv2.INTER_NEAREST if raster.bilevel else cv2.INTER_CUBIC,
+            borderMode=cv2.BORDER_CONSTANT,
+            borderValue=border_color(raster),
+        )
+        return Result(raster.with_pixels(pixels, bilevel=raster.bilevel))

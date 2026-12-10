@@ -69,9 +69,7 @@ class Renderer:
 
         `longest` renders a proxy: the master is first reduced so that no side is longer.
         """
-        resolution = page.request.resolution
-        dpi = _actual_dpi(page) or (float(resolution.x), float(resolution.y))
-        raster = decode(self.storage.master(page), page.mime, dpi)
+        raster = decode(self.storage.master(page), page.mime, page_dpi(page))
         if longest is not None:
             raster = raster.scaled(longest)
         result, reports = apply(recipe, raster, self.context(page))
@@ -96,15 +94,15 @@ class Renderer:
         return image, rendered.reports
 
 
-def _actual_dpi(page: PageRecord) -> tuple[float, float] | None:
-    """What the page was really scanned at, when the device delivered another resolution than asked.
+def page_dpi(page: PageRecord) -> tuple[float, float]:
+    """What the page was really scanned at: what was asked for, unless the device delivered another.
 
     A length in mm would otherwise be wrong on such a page.
     """
     for warning in page.warnings:
         if warning.code == "delivered_resolution_mismatch" and isinstance(warning.delivered, dict):
             return float(warning.delivered["x"]), float(warning.delivered["y"])
-    return None
+    return float(page.request.resolution.x), float(page.request.resolution.y)
 
 
 def _store(path: Path, data: bytes) -> None:

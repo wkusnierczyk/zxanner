@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from zxanner_core.records import Document
 from zxanner_core.storage import NotFound, Storage, StorageError
 
 
@@ -10,10 +11,15 @@ class InUse(StorageError):
         super().__init__("page_in_use", f"{page} is in {', '.join(documents)}")
 
 
+def _held(document: Document) -> set[str]:
+    waiting = document.duplex.fronts + document.duplex.backs if document.duplex else ()
+    return {entry.page for entry in document.pages + waiting}
+
+
 def delete_master(storage: Storage, page: str) -> None:
     """Deletes a page for good. One that a document still holds is refused."""
     record = storage.page(page)
-    holders = [d.id for d in storage.documents() if any(p.page == page for p in d.pages)]
+    holders = [d.id for d in storage.documents() if page in _held(d)]
     if holders:
         raise InUse(page, holders)
     masters = storage.root / "masters"
@@ -26,7 +32,7 @@ def delete_master(storage: Storage, page: str) -> None:
 
 def unused_pages(storage: Storage) -> list[str]:
     """Pages that no document holds."""
-    used = {p.page for d in storage.documents() for p in d.pages}
+    used = {page for d in storage.documents() for page in _held(d)}
     return [page.id for page in storage.pages() if page.id not in used]
 
 
