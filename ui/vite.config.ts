@@ -13,5 +13,10 @@ export default defineConfig({
   server: {
     proxy: { "/api": process.env.ZXANNER_API ?? "http://127.0.0.1:8420" },
   },
-  test: { environment: "jsdom", globals: false, setupFiles: ["src/test/setup.ts"] },
+  test: {
+    environment: "jsdom",
+    globals: false,
+    setupFiles: ["src/test/setup.ts"],
+    include: ["src/**/*.test.*"],
+  },
 });

@@ -145,6 +145,7 @@ function Editor({
 
   return (
     <div className="stack">
+      <h1 className="hidden">{document.name ? document.name : "Document without a name"}</h1>
       <div className="row">
         <a href="#/documents">All documents</a>
         <label className="grow">

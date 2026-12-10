@@ -186,7 +186,7 @@ async def test_it_is_controlled_over_http(fake: Fake) -> None:
 
     scanner = fake(sheets=[text_sheet("Only one")])
     async with httpx.AsyncClient(base_url=f"http://{scanner.address}") as http:
-        change = {"load": 5, "faults": {"busy": 1}}
+        change = {"load": 5, "glass": "photos", "faults": {"busy": 1}}
         assert (await http.put("/fake", json=change)).status_code == 200
         state = (await http.get("/fake")).json()
         assert (state["sheets"], state["faults"]["busy"]) == (5, 1)

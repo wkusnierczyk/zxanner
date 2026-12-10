@@ -42,5 +42,5 @@ content is committed and the files stay small. The fake scanner draws a page of 
 uv run fake-scanner synthetic/flatbed-adf --port 9095 --sheets 5 --jam-after 2
 ```
 
-`PUT /fake` changes it while it runs: `{"load": 5}`, `{"clear_jam": true}`, `{"sleep": 2}`,
+`PUT /fake` changes it while it runs: `{"load": 5}`, `{"glass": "photos"}`, `{"clear_jam": true}`, `{"sleep": 2}`,
 `{"faults": {"busy": 1}}`. `GET /fake` describes its state.
