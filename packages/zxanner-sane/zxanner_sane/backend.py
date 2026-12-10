@@ -25,7 +25,18 @@ from zxanner_device.errors import ErrorCode, ScannerError
 from zxanner_device.quirks import DeviceQuirks, QuirkBook
 from zxanner_device.validate import ValidatedRequest
 
-from zxanner_sane.command import Finished, Witness, error_of, run, scanimage, spawn, stop
+from zxanner_sane.command import (
+    Finished,
+    Witness,
+    error_of,
+    gone,
+    pour,
+    run,
+    scanimage,
+    settle,
+    spawn,
+    stop,
+)
 from zxanner_sane.mapping import Unusable, source_names, to_arguments, to_capabilities
 from zxanner_sane.options import SaneOption, parse_options
 
@@ -194,26 +205,25 @@ class SaneBackend:
         process = job.process = await spawn(self._command, arguments)
         assert process.stdout
         assert process.stderr
-        complaint = asyncio.create_task(process.stderr.read())
+        said_so_far = bytearray()
+        complaining = asyncio.create_task(pour(process.stderr, said_so_far))
         names: list[str] = []
         try:
             while True:
-                try:
-                    async with asyncio.timeout(self._timeouts.page):
-                        line = await process.stdout.readline()
-                except TimeoutError:
-                    detail = f"no page within {self._timeouts.page:g} seconds"
-                    raise ScannerError(ErrorCode.TIMEOUT, detail) from None
+                line = await self._line(process)
                 if not line:
                     break
                 path = Path(line.decode().strip())
                 names.append(path.name)
                 data = await asyncio.to_thread(_take, path)
                 yield data
-            status = await process.wait()
+            await gone(process)
+            await settle([complaining])
+            status = process.returncode or 0
         finally:
+            await settle([complaining], patience=0)
             await asyncio.shield(stop(process))
-            said = (await complaint).decode(errors="replace")
+        said = said_so_far.decode(errors="replace")
         finished = Finished(
             tuple(arguments), status, "\n".join(names), said, time.monotonic() - started
         )
@@ -231,6 +241,26 @@ class SaneBackend:
         if status == 0 and not ran_out and not said.strip():
             raise ScannerError(ErrorCode.DEVICE_ERROR, "the scan ended without a page")
         raise error
+
+    async def _line(self, process: asyncio.subprocess.Process) -> bytes:
+        """The next line it prints, or nothing once it is gone and has no more to say."""
+        assert process.stdout
+        reading = asyncio.create_task(process.stdout.readline())
+        deadline = time.monotonic() + self._timeouts.page
+        try:
+            while not reading.done():
+                over = process.returncode is not None
+                await asyncio.wait([reading], timeout=0.5 if over else 0.1)
+                if over and not reading.done():
+                    return b""
+                if time.monotonic() > deadline and not reading.done():
+                    detail = f"no page within {self._timeouts.page:g} seconds"
+                    raise ScannerError(ErrorCode.TIMEOUT, detail)
+            return reading.result()
+        finally:
+            if not reading.done():
+                reading.cancel()
+                await asyncio.gather(reading, return_exceptions=True)
 
     async def _list(self, timeout: float) -> list[DeviceDescriptor]:
         output = await run(self._command, ["-f", LIST_FORMAT], timeout, self._witness)
