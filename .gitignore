@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+dist/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+.hypothesis/
+.import_linter_cache/
+.coverage
+
+# Node
+node_modules/
+/packages/zxanner-service/zxanner_service/web/
+test-results/
+/ui/e2e/pictures/
+playwright-report/
+
+# zxanner: a local data directory, never committed
+/data/
+
+# Private project notes
+.dev/
+.DS_Store

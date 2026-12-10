@@ -1,0 +1,10 @@
+version: 1
+description: Letters and contracts, both sides, as a searchable file to keep.
+intent:
+  source: [feeder, flatbed]
+  duplex: auto
+  color: grey
+  resolution: { target: 300, tolerance: [200, 400] }
+  format: lossless_preferred
+recipe: document-clean@1
+output: { format: pdfa, ocr: [pl, de, en] }

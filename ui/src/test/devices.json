@@ -1,0 +1,775 @@
+{
+ "flatbed-adf": {
+  "device": {
+   "backend": "escl",
+   "make": "Synthetic",
+   "model": "Flatbed ADF",
+   "firmware": "",
+   "serial": "SYNTHETIC-1",
+   "uuid": "00000000-0000-4000-8000-000000000001",
+   "address": "http://scanner.test/eSCL",
+   "name": "Synthetic Flatbed ADF",
+   "id": "escl-synthetic-flatbed-adf-11e594f481"
+  },
+  "capabilities": {
+   "make": "Synthetic",
+   "model": "Flatbed ADF",
+   "firmware": "",
+   "backend": "escl",
+   "multiple_regions": false,
+   "sources": [
+    {
+     "name": "flatbed",
+     "title": "Flatbed",
+     "multi_page": false,
+     "duplex": false,
+     "capacity": null,
+     "maximum": {
+      "width": 215.9,
+      "height": 297.0106666666667
+     },
+     "minimum": {
+      "width": 4.233333333333333,
+      "height": 4.233333333333333
+     },
+     "profiles": [
+      {
+       "colors": [
+        {
+         "mode": "color",
+         "bits": 8
+        },
+        {
+         "mode": "grey",
+         "bits": 8
+        }
+       ],
+       "formats": [
+        {
+         "mime": "image/jpeg",
+         "lossless": false
+        },
+        {
+         "mime": "image/png",
+         "lossless": true
+        },
+        {
+         "mime": "application/pdf",
+         "lossless": null
+        }
+       ],
+       "resolutions": {
+        "kind": "discrete",
+        "values": [
+         {
+          "x": 75,
+          "y": 75
+         },
+         {
+          "x": 150,
+          "y": 150
+         },
+         {
+          "x": 300,
+          "y": 300
+         },
+         {
+          "x": 600,
+          "y": 600
+         }
+        ]
+       }
+      },
+      {
+       "colors": [
+        {
+         "mode": "bw",
+         "bits": 1
+        }
+       ],
+       "formats": [
+        {
+         "mime": "image/png",
+         "lossless": true
+        },
+        {
+         "mime": "application/pdf",
+         "lossless": null
+        }
+       ],
+       "resolutions": {
+        "kind": "discrete",
+        "values": [
+         {
+          "x": 300,
+          "y": 300
+         },
+         {
+          "x": 600,
+          "y": 600
+         }
+        ]
+       }
+      }
+     ],
+     "adjustments": [
+      {
+       "name": "brightness",
+       "title": "Brightness",
+       "description": "",
+       "unit": "",
+       "type": "number",
+       "minimum": -1000.0,
+       "maximum": 1000.0,
+       "step": 1.0,
+       "default": 0.0
+      },
+      {
+       "name": "compression",
+       "title": "Compression",
+       "description": "",
+       "unit": "",
+       "type": "number",
+       "minimum": 0.0,
+       "maximum": 100.0,
+       "step": 1.0,
+       "default": 25.0
+      },
+      {
+       "name": "contrast",
+       "title": "Contrast",
+       "description": "",
+       "unit": "",
+       "type": "number",
+       "minimum": -1000.0,
+       "maximum": 1000.0,
+       "step": 1.0,
+       "default": 0.0
+      },
+      {
+       "name": "sharpen",
+       "title": "Sharpen",
+       "description": "",
+       "unit": "",
+       "type": "number",
+       "minimum": 0.0,
+       "maximum": 4.0,
+       "step": 1.0,
+       "default": 2.0
+      }
+     ]
+    },
+    {
+     "name": "feeder",
+     "title": "Document feeder",
+     "multi_page": true,
+     "duplex": false,
+     "capacity": 50,
+     "maximum": {
+      "width": 215.9,
+      "height": 355.59999999999997
+     },
+     "minimum": {
+      "width": 101.6,
+      "height": 152.4
+     },
+     "profiles": [
+      {
+       "colors": [
+        {
+         "mode": "color",
+         "bits": 8
+        },
+        {
+         "mode": "grey",
+         "bits": 8
+        }
+       ],
+       "formats": [
+        {
+         "mime": "image/jpeg",
+         "lossless": false
+        },
+        {
+         "mime": "image/png",
+         "lossless": true
+        },
+        {
+         "mime": "application/pdf",
+         "lossless": null
+        }
+       ],
+       "resolutions": {
+        "kind": "discrete",
+        "values": [
+         {
+          "x": 150,
+          "y": 150
+         },
+         {
+          "x": 300,
+          "y": 300
+         }
+        ]
+       }
+      }
+     ],
+     "adjustments": [
+      {
+       "name": "brightness",
+       "title": "Brightness",
+       "description": "",
+       "unit": "",
+       "type": "number",
+       "minimum": -1000.0,
+       "maximum": 1000.0,
+       "step": 1.0,
+       "default": 0.0
+      },
+      {
+       "name": "compression",
+       "title": "Compression",
+       "description": "",
+       "unit": "",
+       "type": "number",
+       "minimum": 0.0,
+       "maximum": 100.0,
+       "step": 1.0,
+       "default": 25.0
+      },
+      {
+       "name": "contrast",
+       "title": "Contrast",
+       "description": "",
+       "unit": "",
+       "type": "number",
+       "minimum": -1000.0,
+       "maximum": 1000.0,
+       "step": 1.0,
+       "default": 0.0
+      },
+      {
+       "name": "sharpen",
+       "title": "Sharpen",
+       "description": "",
+       "unit": "",
+       "type": "number",
+       "minimum": 0.0,
+       "maximum": 4.0,
+       "step": 1.0,
+       "default": 2.0
+      }
+     ]
+    }
+   ],
+   "extras": [
+    {
+     "name": "escl.Intent",
+     "title": "Intent",
+     "description": "",
+     "unit": "",
+     "type": "choice",
+     "choices": [
+      "Document",
+      "Photo",
+      "Preview"
+     ],
+     "default": null
+    },
+    {
+     "name": "escl.BlankPageDetection",
+     "title": "Detect blank pages",
+     "description": "",
+     "unit": "",
+     "type": "bool",
+     "default": null
+    }
+   ]
+  },
+  "workflows": [
+   {
+    "name": "scan",
+    "title": "Single page",
+    "sources": [
+     "flatbed"
+    ],
+    "available": true,
+    "needs": ""
+   },
+   {
+    "name": "preview",
+    "title": "Preview and region",
+    "sources": [
+     "flatbed"
+    ],
+    "available": true,
+    "needs": ""
+   },
+   {
+    "name": "batch",
+    "title": "Batch from the feeder",
+    "sources": [
+     "feeder"
+    ],
+    "available": true,
+    "needs": ""
+   },
+   {
+    "name": "duplex",
+    "title": "Both sides",
+    "sources": [],
+    "available": false,
+    "needs": "a feeder that reads both sides"
+   },
+   {
+    "name": "manual_duplex",
+    "title": "Both sides, turning the stack",
+    "sources": [
+     "feeder"
+    ],
+    "available": true,
+    "needs": ""
+   },
+   {
+    "name": "photo_split",
+    "title": "Several photos at once",
+    "sources": [
+     "flatbed"
+    ],
+    "available": true,
+    "needs": ""
+   },
+   {
+    "name": "multi_pass",
+    "title": "Several scans of one thing, averaged",
+    "sources": [
+     "flatbed"
+    ],
+    "available": true,
+    "needs": ""
+   }
+  ],
+  "requests": {
+   "flatbed": {
+    "source": "flatbed",
+    "color": "color",
+    "bits": null,
+    "resolution": {
+     "x": 300,
+     "y": 300
+    },
+    "format": "image/png",
+    "regions": [],
+    "adjustments": {},
+    "extras": {}
+   },
+   "feeder": {
+    "source": "feeder",
+    "color": "color",
+    "bits": null,
+    "resolution": {
+     "x": 300,
+     "y": 300
+    },
+    "format": "image/png",
+    "regions": [],
+    "adjustments": {},
+    "extras": {}
+   }
+  }
+ },
+ "duplex-adf": {
+  "device": {
+   "backend": "escl",
+   "make": "Synthetic",
+   "model": "Duplex ADF",
+   "firmware": "",
+   "serial": "SYNTHETIC-2",
+   "uuid": "00000000-0000-4000-8000-000000000002",
+   "address": "http://scanner.test/eSCL",
+   "name": "Synthetic Duplex ADF",
+   "id": "escl-synthetic-duplex-adf-e79acd97ac"
+  },
+  "capabilities": {
+   "make": "Synthetic",
+   "model": "Duplex ADF",
+   "firmware": "",
+   "backend": "escl",
+   "multiple_regions": false,
+   "sources": [
+    {
+     "name": "feeder",
+     "title": "Document feeder",
+     "multi_page": true,
+     "duplex": false,
+     "capacity": 80,
+     "maximum": {
+      "width": 215.9,
+      "height": 558.8
+     },
+     "minimum": {
+      "width": 50.8,
+      "height": 50.8
+     },
+     "profiles": [
+      {
+       "colors": [
+        {
+         "mode": "color",
+         "bits": 8
+        },
+        {
+         "mode": "grey",
+         "bits": 8
+        },
+        {
+         "mode": "bw",
+         "bits": 1
+        }
+       ],
+       "formats": [
+        {
+         "mime": "image/png",
+         "lossless": true
+        },
+        {
+         "mime": "image/tiff",
+         "lossless": null
+        },
+        {
+         "mime": "application/pdf",
+         "lossless": null
+        }
+       ],
+       "resolutions": {
+        "kind": "range",
+        "x": {
+         "minimum": 100,
+         "maximum": 600,
+         "step": 50
+        },
+        "y": {
+         "minimum": 100,
+         "maximum": 600,
+         "step": 50
+        }
+       }
+      }
+     ],
+     "adjustments": [
+      {
+       "name": "threshold",
+       "title": "Threshold",
+       "description": "",
+       "unit": "",
+       "type": "number",
+       "minimum": 0.0,
+       "maximum": 255.0,
+       "step": 1.0,
+       "default": 128.0
+      }
+     ]
+    },
+    {
+     "name": "feeder_duplex",
+     "title": "Document feeder, both sides",
+     "multi_page": true,
+     "duplex": true,
+     "capacity": 80,
+     "maximum": {
+      "width": 215.9,
+      "height": 558.8
+     },
+     "minimum": {
+      "width": 50.8,
+      "height": 50.8
+     },
+     "profiles": [
+      {
+       "colors": [
+        {
+         "mode": "color",
+         "bits": 8
+        },
+        {
+         "mode": "grey",
+         "bits": 8
+        },
+        {
+         "mode": "bw",
+         "bits": 1
+        }
+       ],
+       "formats": [
+        {
+         "mime": "image/png",
+         "lossless": true
+        },
+        {
+         "mime": "image/tiff",
+         "lossless": null
+        },
+        {
+         "mime": "application/pdf",
+         "lossless": null
+        }
+       ],
+       "resolutions": {
+        "kind": "range",
+        "x": {
+         "minimum": 100,
+         "maximum": 600,
+         "step": 50
+        },
+        "y": {
+         "minimum": 100,
+         "maximum": 600,
+         "step": 50
+        }
+       }
+      }
+     ],
+     "adjustments": [
+      {
+       "name": "threshold",
+       "title": "Threshold",
+       "description": "",
+       "unit": "",
+       "type": "number",
+       "minimum": 0.0,
+       "maximum": 255.0,
+       "step": 1.0,
+       "default": 128.0
+      }
+     ]
+    }
+   ],
+   "extras": []
+  },
+  "workflows": [
+   {
+    "name": "scan",
+    "title": "Single page",
+    "sources": [],
+    "available": false,
+    "needs": "a flatbed"
+   },
+   {
+    "name": "preview",
+    "title": "Preview and region",
+    "sources": [],
+    "available": false,
+    "needs": "a flatbed"
+   },
+   {
+    "name": "batch",
+    "title": "Batch from the feeder",
+    "sources": [
+     "feeder"
+    ],
+    "available": true,
+    "needs": ""
+   },
+   {
+    "name": "duplex",
+    "title": "Both sides",
+    "sources": [
+     "feeder_duplex"
+    ],
+    "available": true,
+    "needs": ""
+   },
+   {
+    "name": "manual_duplex",
+    "title": "Both sides, turning the stack",
+    "sources": [],
+    "available": false,
+    "needs": "a one-sided feeder"
+   },
+   {
+    "name": "photo_split",
+    "title": "Several photos at once",
+    "sources": [],
+    "available": false,
+    "needs": "a flatbed"
+   },
+   {
+    "name": "multi_pass",
+    "title": "Several scans of one thing, averaged",
+    "sources": [],
+    "available": false,
+    "needs": "a flatbed"
+   }
+  ],
+  "requests": {
+   "feeder": {
+    "source": "feeder",
+    "color": "color",
+    "bits": null,
+    "resolution": {
+     "x": 300,
+     "y": 300
+    },
+    "format": "image/png",
+    "regions": [],
+    "adjustments": {},
+    "extras": {}
+   },
+   "feeder_duplex": {
+    "source": "feeder_duplex",
+    "color": "color",
+    "bits": null,
+    "resolution": {
+     "x": 300,
+     "y": 300
+    },
+    "format": "image/png",
+    "regions": [],
+    "adjustments": {},
+    "extras": {}
+   }
+  }
+ },
+ "flatbed-jpeg-only": {
+  "device": {
+   "backend": "escl",
+   "make": "Synthetic",
+   "model": "Flatbed Basic",
+   "firmware": "",
+   "serial": "SYNTHETIC-3",
+   "uuid": "00000000-0000-4000-8000-000000000003",
+   "address": "http://scanner.test/eSCL",
+   "name": "Synthetic Flatbed Basic",
+   "id": "escl-synthetic-flatbed-basic-993224b4fe"
+  },
+  "capabilities": {
+   "make": "Synthetic",
+   "model": "Flatbed Basic",
+   "firmware": "",
+   "backend": "escl",
+   "multiple_regions": true,
+   "sources": [
+    {
+     "name": "flatbed",
+     "title": "Flatbed",
+     "multi_page": false,
+     "duplex": false,
+     "capacity": null,
+     "maximum": {
+      "width": 215.9,
+      "height": 297.0106666666667
+     },
+     "minimum": {
+      "width": 0.08466666666666667,
+      "height": 0.08466666666666667
+     },
+     "profiles": [
+      {
+       "colors": [
+        {
+         "mode": "color",
+         "bits": 8
+        }
+       ],
+       "formats": [
+        {
+         "mime": "image/jpeg",
+         "lossless": false
+        }
+       ],
+       "resolutions": {
+        "kind": "discrete",
+        "values": [
+         {
+          "x": 75,
+          "y": 75
+         },
+         {
+          "x": 300,
+          "y": 300
+         }
+        ]
+       }
+      }
+     ],
+     "adjustments": []
+    }
+   ],
+   "extras": []
+  },
+  "workflows": [
+   {
+    "name": "scan",
+    "title": "Single page",
+    "sources": [
+     "flatbed"
+    ],
+    "available": true,
+    "needs": ""
+   },
+   {
+    "name": "preview",
+    "title": "Preview and region",
+    "sources": [
+     "flatbed"
+    ],
+    "available": true,
+    "needs": ""
+   },
+   {
+    "name": "batch",
+    "title": "Batch from the feeder",
+    "sources": [],
+    "available": false,
+    "needs": "a document feeder"
+   },
+   {
+    "name": "duplex",
+    "title": "Both sides",
+    "sources": [],
+    "available": false,
+    "needs": "a feeder that reads both sides"
+   },
+   {
+    "name": "manual_duplex",
+    "title": "Both sides, turning the stack",
+    "sources": [],
+    "available": false,
+    "needs": "a one-sided feeder"
+   },
+   {
+    "name": "photo_split",
+    "title": "Several photos at once",
+    "sources": [
+     "flatbed"
+    ],
+    "available": true,
+    "needs": ""
+   },
+   {
+    "name": "multi_pass",
+    "title": "Several scans of one thing, averaged",
+    "sources": [
+     "flatbed"
+    ],
+    "available": true,
+    "needs": ""
+   }
+  ],
+  "requests": {
+   "flatbed": {
+    "source": "flatbed",
+    "color": "color",
+    "bits": null,
+    "resolution": {
+     "x": 300,
+     "y": 300
+    },
+    "format": "image/jpeg",
+    "regions": [],
+    "adjustments": {},
+    "extras": {}
+   }
+  }
+ }
+}

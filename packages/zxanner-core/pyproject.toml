@@ -1,0 +1,24 @@
+[project]
+name = "zxanner-core"
+version = "0.6.0"
+description = "Image pipeline, storage and presets for zxanner"
+requires-python = ">=3.12"
+dependencies = [
+  "numpy>=2",
+  "opencv-python-headless>=4.10",
+  "pikepdf>=10.9",
+  "pillow>=11",
+  "pydantic>=2.9",
+  "pyyaml>=6",
+  "zxanner-device",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["zxanner_core"]
+
+[tool.uv.sources]
+zxanner-device = { workspace = true }
