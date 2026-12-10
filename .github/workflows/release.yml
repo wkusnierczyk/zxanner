@@ -1,6 +1,7 @@
 name: Release
 
-# A `v<version>` tag on `main` becomes a GitHub release with the wheels of every package.
+# A `v<version>` tag on `main` becomes a GitHub release with the wheels of every package, and a container
+# image in the repository's registry.
 on:
   push:
     tags: ["v*"]
@@ -56,3 +57,27 @@ jobs:
         run: |
           gh release create "$GITHUB_REF_NAME" dist/* --verify-tag \
             --title "zxanner ${GITHUB_REF_NAME#v}" --notes-file "release-notes/${GITHUB_REF_NAME#v}.md"
+
+  image:
+    name: Container image
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: docker build -f deploy/Dockerfile -t zxanner .
+      - run: deploy/try-image.sh zxanner
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - name: Publish under the version and as the latest
+        run: |
+          for tag in "${GITHUB_REF_NAME#v}" latest; do
+            docker tag zxanner "ghcr.io/${GITHUB_REPOSITORY}:$tag"
+            docker push "ghcr.io/${GITHUB_REPOSITORY}:$tag"
+          done

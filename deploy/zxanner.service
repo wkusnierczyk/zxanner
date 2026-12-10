@@ -1,0 +1,18 @@
+# A systemd unit for one user's service; `deploy/install.sh` puts it in place.
+[Unit]
+Description=zxanner, a scanning service
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+ExecStart=%h/.local/bin/zx serve
+Restart=on-failure
+RestartSec=5
+# Gives a running job time to be cancelled on the scanner.
+TimeoutStopSec=20
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+
+[Install]
+WantedBy=default.target
