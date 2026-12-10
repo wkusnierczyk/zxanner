@@ -4,11 +4,19 @@ import { ErrorBoundary } from "./components/ErrorBoundary";
 import { ErrorNotice } from "./components/ErrorNotice";
 import { useLoaded, useRoute } from "./lib/hooks";
 import { JobsProvider } from "./lib/jobs";
+import { DocumentsView } from "./views/DocumentsView";
+import { LogView } from "./views/LogView";
+import { PresetsView } from "./views/PresetsView";
 import { ScanView } from "./views/ScanView";
 
 type View = { path: string; title: string; view: ComponentType };
 
-const VIEWS: [View, ...View[]] = [{ path: "scan", title: "Scan", view: ScanView }];
+const VIEWS: [View, ...View[]] = [
+  { path: "scan", title: "Scan", view: ScanView },
+  { path: "documents", title: "Documents", view: DocumentsView },
+  { path: "presets", title: "Presets", view: PresetsView },
+  { path: "log", title: "Log", view: LogView },
+];
 
 export function App() {
   const [path = "scan"] = useRoute();

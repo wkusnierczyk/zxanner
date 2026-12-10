@@ -198,3 +198,37 @@ def test_a_page_at_another_resolution_than_asked_for_keeps_its_measure(storage: 
     page = add_page(storage, gradient()).model_copy(update={"warnings": (warning,)})
     inch = recipe({"stage": "crop", "width": 25.4, "height": 25.4})
     assert Renderer(storage).render(page, inch).raster.width == 150
+
+
+def test_a_preview_agrees_with_the_export_on_what_takes_detail(
+    storage: Storage, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from zxanner_core import tesseract
+    from zxanner_core.stages.geometry import ORIENT_DPI
+
+    seen: list[int] = []
+
+    def answer(image: bytes, *_: str) -> bytes:
+        with Image.open(io.BytesIO(image)) as opened:
+            seen.append(opened.width)
+        return b"Rotate: 180\nOrientation confidence: 9\n"
+
+    monkeypatch.setattr(tesseract, "version", lambda: "5")
+    monkeypatch.setattr(tesseract, "languages", lambda: frozenset({"osd"}))
+    monkeypatch.setattr(tesseract, "run", answer)
+    page = add_page(storage, gradient(1240, 1754), dpi=ORIENT_DPI)
+    renderer = Renderer(storage)
+
+    def look(gamma: float, **crop: object) -> tuple[list[str], int]:
+        first = {"stage": "crop", "enabled": False} | crop
+        stages = (first, "auto_orient", {"stage": "gamma", "gamma": gamma})
+        rendered = renderer.render(page, recipe(*stages), longest=400)
+        return [r.outcome.value for r in rendered.reports], max(rendered.raster.pixels.shape)
+
+    assert look(2) == (["disabled", "applied", "applied"], 400)
+    assert seen == [1240], "the orientation was judged on the reduced page"
+    assert look(3) == (["disabled", "applied", "applied"], 400)
+    assert look(1) == (["disabled", "applied", "unchanged"], 400)
+    assert seen == [1240], "the same beginning was made twice"
+    assert look(1, enabled=True, width=50, height=50)[0] == ["applied", "applied", "unchanged"]
+    assert len(seen) == 2

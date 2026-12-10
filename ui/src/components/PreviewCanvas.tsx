@@ -13,6 +13,7 @@ import {
   type Corner,
   type Point,
 } from "../lib/regions";
+import { NumberInput } from "./NumberInput";
 
 const CORNERS: Corner[] = ["nw", "ne", "sw", "se"];
 
@@ -187,13 +188,11 @@ export function PreviewCanvas({
           {(["x", "y", "width", "height"] as const).map((side) => (
             <label className="field" key={side}>
               {{ x: "From left", y: "From top", width: "Width", height: "Height" }[side]}
-              <input
-                type="number"
+              <NumberInput
                 step="0.1"
                 min="0"
                 value={region[side]}
-                onChange={(e) => {
-                  const value = e.target.valueAsNumber;
+                onChange={(value) => {
                   if (value >= 0) replace(chosen, fit({ ...region, [side]: value }, source));
                 }}
               />

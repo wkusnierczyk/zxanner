@@ -80,6 +80,14 @@ def test_auto_orient(degrees: int) -> None:
     assert np.array_equal(result.raster.pixels, upright.pixels)
 
 
+def test_auto_orient_does_not_judge_what_it_cannot_read() -> None:
+    """At 100 dpi Tesseract turns upright pages over, and is sure of it."""
+    result = run("auto_orient", raster(text_page(dpi=100), 100))
+    expected = "resolution_too_low" if tesseract.version() else "ocr_unavailable"
+    assert result.code == expected
+    assert result.outcome is not Outcome.APPLIED
+
+
 @needs_tesseract
 def test_auto_orient_without_text() -> None:
     result = run("auto_orient", raster(Image.new("RGB", (600, 800), "white")))

@@ -118,4 +118,66 @@ describe("scanning", () => {
     expect(await screen.findByRole("button", { name: "Scanning…" })).toBeTruthy();
     expect(FakeEventSource.open).toHaveLength(1);
   });
+
+  it("leads through both sides and lets the person settle a mismatch", async () => {
+    const sides = { side: "fronts", fronts: [page("f1"), page("f2")], backs: [] as unknown[] };
+    let now: object = { ...document, duplex: sides };
+    const fronts = { ...job, workflow: "manual_duplex", request: requestOf(adf, "feeder") };
+    const backs = { ...fronts, id: "j2" };
+    let scans = 0;
+    const service = open(adf, {
+      "POST /scans": () => ({
+        jobs: [scans++ ? backs : fronts],
+        document: now,
+        queue_position: 0,
+      }),
+      "GET /documents/d1": () => now,
+      "POST /documents/d1/turn-over": () =>
+        (now = { ...document, duplex: { ...sides, side: "backs" } }),
+      "POST /documents/d1/finish-duplex": ({ body }: { body: unknown }) =>
+        (body as { order: string }).order === "as_scanned"
+          ? (now = { ...document, duplex: null, pages: [page("f1"), page("f2"), page("b1")] })
+          : refuse(409, "duplex_count_mismatch", { fronts: 2, backs: 1 }),
+    });
+    await userEvent.click(await screen.findByRole("radio", { name: /turning the stack/ }));
+    const button = screen.getByRole("button", { name: "Scan" });
+    await waitFor(() => expect(button.hasAttribute("disabled")).toBe(false));
+    await userEvent.click(button);
+    act(() => FakeEventSource.open[0]?.send("state_changed", { state: "completed", detail: "" }));
+    await userEvent.click(await screen.findByRole("button", { name: /^It is turned/ }));
+    expect(service.last("POST", "/scans")?.body).toMatchObject({
+      document: "d1",
+      workflow: "manual_duplex",
+      request: { source: "feeder" },
+    });
+    await waitFor(() => expect(FakeEventSource.open).toHaveLength(2));
+    act(() => FakeEventSource.open[1]?.send("state_changed", { state: "completed", detail: "" }));
+    expect(await screen.findByText("2 fronts but 1 back.")).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: /^Keep them as scanned/ }));
+    expect(await screen.findByRole("button", { name: "Page 3" })).toBeTruthy();
+  });
+
+  it("shows the photos it found and makes pages of those picked", async () => {
+    const found = [50, 150].map((y) => ({ x: 100, y, width: 80, height: 60, angle: 2 }));
+    const whole = { ...document, pages: [page("p1")] };
+    const service = open(adf, {
+      "POST /scans": { jobs: [job], document: whole, queue_position: 0 },
+      "GET /documents/d1": whole,
+      "GET /documents/d2": { ...document, id: "d2", pages: [page("p1")] },
+      "DELETE /documents/d1": undefined,
+      "GET /pages/p1": { width: 620, height: 877, request: requestOf(adf, "flatbed") },
+      "GET /pages/p1/photos": found,
+      "POST /pages/p1/split": { ...document, id: "d2" },
+    });
+    await userEvent.click(await screen.findByRole("radio", { name: "Several photos at once" }));
+    const button = screen.getByRole("button", { name: "Scan" });
+    await waitFor(() => expect(button.hasAttribute("disabled")).toBe(false));
+    await userEvent.click(button);
+    act(() => FakeEventSource.open[0]?.send("state_changed", { state: "completed", detail: "" }));
+    expect(await screen.findByText("2 photos found")).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Photo 1" }));
+    await userEvent.click(screen.getByRole("button", { name: "Make 1 page of it" }));
+    expect(service.last("POST", "/pages/p1/split")?.body).toMatchObject({ photos: [found[1]] });
+    await waitFor(() => expect(service.last("GET", "/documents/d2")).toBeTruthy());
+  });
 });
