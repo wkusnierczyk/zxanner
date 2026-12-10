@@ -188,7 +188,7 @@ export function hasEnded(state: JobState): boolean {
   return !RUNNING.includes(state);
 }
 
-export type JobEvent =
+export type JobEvent = { job: string } & (
   | { kind: "state_changed"; state: JobState; detail: string }
   | {
       kind: "page_received";
@@ -198,22 +198,31 @@ export type JobEvent =
       document: string | null;
     }
   | { kind: "delivery_warning"; page: string; warning: { code: string; detail: string } }
-  | { kind: "rejected"; problems: { code: string; detail: string }[] };
+  | { kind: "rejected"; problems: { code: string; detail: string }[] }
+);
 
 const KINDS = ["state_changed", "page_received", "delivery_warning", "rejected"] as const;
 
 /**
- * Listens to a job until it has ended, as the one who owns it: when this page is closed and not opened
- * again at once, the service cancels the job. A broken connection is picked up where it stopped.
- * Returns a function that stops listening.
+ * Listens to jobs until all have ended, in one stream, since a browser opens few. As their `owner`: when
+ * this page is closed and not opened again at once, the service cancels them. A broken connection is
+ * picked up where it stopped. Returns a function that stops listening.
  */
-export function watchJob(id: string, onEvent: (event: JobEvent) => void): () => void {
-  const source = new EventSource(`/api/jobs/${at(id)}/events?owner=true`);
+export function watchJobs(
+  ids: string[],
+  owner: boolean,
+  onEvent: (event: JobEvent) => void,
+): () => void {
+  const query = new URLSearchParams(ids.map((id) => ["job", id]));
+  if (owner) query.set("owner", "true");
+  const source = new EventSource(`/api/events?${query.toString()}`);
+  const going = new Set(ids);
   for (const kind of KINDS) {
     source.addEventListener(kind, (message: MessageEvent<string>) => {
       const event = { kind, ...(JSON.parse(message.data) as object) } as JobEvent;
+      if (event.kind === "state_changed" && hasEnded(event.state)) going.delete(event.job);
       // Closed here, or the browser would take the end of the stream for a broken connection.
-      if (event.kind === "state_changed" && hasEnded(event.state)) source.close();
+      if (!going.size) source.close();
       onEvent(event);
     });
   }

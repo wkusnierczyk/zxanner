@@ -268,6 +268,19 @@ cannot be read is left out of lists and named in the log.
 An export renders and packs a few pages at a time, fewer the larger they are, so its memory depends on the size of
 a page and not on their number. Each page of a TIFF has the compression and the profile that suit it.
 
+### D-026. One stream for a scan, and a claim only on one's own
+
+*Date:* 2026-12-10. *Status:* provisional.
+
+A browser opens six connections to a service. A scan of sixteen passes was sixteen jobs with a stream each, so
+nothing else got through, the button to cancel included, and closing the page let go of only those that had one.
+The contract gains `GET /events?job=…&job=…`, the events of several jobs in one stream that ends with the last;
+`owner` claims them all. `GET /jobs/{id}/events` stays as it is.
+
+The page claims the jobs that its tab has started, and only watches others. What a scan still needs (going on,
+the other side, averaging) is worked out from the jobs and documents that the service has, so it is there after a
+reload, in another tab, or another day. Averaging several passes takes one region, since they become one page.
+
 ## Open questions
 
 The design's [open questions](DESIGN.md#open-questions), what answers each, and the default in use

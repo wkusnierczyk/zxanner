@@ -383,6 +383,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Events Of Jobs
+         * @description The events of several jobs in one stream, which ends with the last of them.
+         *
+         *     A browser opens six connections to a service and no more, and one scan can be sixteen jobs.
+         */
+        get: operations["events_of_jobs_api_events_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/exports/{id}/{number}": {
         parameters: {
             query?: never;
@@ -2983,6 +3005,50 @@ export interface operations {
             };
         };
     };
+    events_of_jobs_api_events_get: {
+        parameters: {
+            query: {
+                job: string[];
+                /** @description Cancel the jobs when this connection goes away and stays away */
+                owner?: boolean;
+            };
+            header?: {
+                "last-event-id"?: number;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Server-sent events */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": unknown;
+                };
+            };
+            /** @description Refused */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The device or the service failed */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
     download_api_exports__id___number__get: {
         parameters: {
             query?: {
@@ -3186,7 +3252,7 @@ export interface operations {
     job_events_api_jobs__id__events_get: {
         parameters: {
             query?: {
-                /** @description Cancel the job when this connection goes away and stays away */
+                /** @description Cancel the jobs when this connection goes away and stays away */
                 owner?: boolean;
             };
             header?: {

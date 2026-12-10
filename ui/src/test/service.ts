@@ -65,7 +65,10 @@ export class FakeEventSource extends EventTarget {
   }
 
   send(kind: string, data: object) {
-    if (!this.closed) this.dispatchEvent(new MessageEvent(kind, { data: JSON.stringify(data) }));
+    // Of the stream's first job, unless it is said.
+    const job = new URL(this.url, "http://here").searchParams.get("job");
+    const text = JSON.stringify({ job, ...data });
+    if (!this.closed) this.dispatchEvent(new MessageEvent(kind, { data: text }));
   }
 
   static install() {

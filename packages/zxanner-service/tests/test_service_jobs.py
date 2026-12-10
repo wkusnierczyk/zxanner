@@ -1,3 +1,4 @@
+import json
 import subprocess
 import sys
 import threading
@@ -239,3 +240,36 @@ def test_the_service_shows_its_log() -> None:
     said = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True)
     assert "a job ended" in said.stderr
     assert "a question" not in said.stderr
+
+
+def test_several_jobs_in_one_stream(service: Service, fake: Fake) -> None:
+    device = service.connect(fake())
+    jobs = [job["id"] for job in service.scan(device, passes=3).json()["jobs"]]
+    ended = []
+    with service.http.stream("GET", "/events", params={"job": jobs}) as answer:
+        for line in answer.iter_lines():
+            if line.startswith("data: ") and '"completed"' in line:
+                ended.append(json.loads(line.removeprefix("data: "))["job"])
+    assert ended == jobs
+    assert service.http.get("/events", params={"job": ["nobody"]}).status_code == 404
+
+
+def test_the_owner_of_several_jobs_takes_them_all_along(service: Service, fake: Fake) -> None:
+    device = service.connect(slow(fake))
+    feeder = service.request(device, "feeder")
+    jobs = [job["id"] for job in service.scan(device, request=feeder, passes=3).json()["jobs"]]
+    with service.http.stream("GET", "/events", params={"job": jobs, "owner": True}) as answer:
+        next(answer.iter_lines())
+    until(
+        lambda: (
+            {service.http.get(f"/jobs/{job}").json()["job"]["state"] for job in jobs}
+            == {"cancelled_by_client"}
+        )
+    )
+
+
+def test_passes_take_one_region(service: Service, fake: Fake) -> None:
+    device = service.connect(fake())
+    region = {"x": 0, "y": 0, "width": 50, "height": 50}
+    request = service.request(device, regions=[region, region])
+    assert service.scan(device, request=request, passes=2).status_code == 422

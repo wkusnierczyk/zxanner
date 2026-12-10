@@ -7,7 +7,7 @@ import contextlib
 import json
 import logging
 from collections import defaultdict, deque
-from collections.abc import AsyncGenerator
+from collections.abc import AsyncGenerator, Sequence
 
 from zxanner_core.app import Application
 from zxanner_core.records import JobRecord, JobState
@@ -107,38 +107,55 @@ class Jobs:
         for queue in self._listeners.get(event.job, ()):
             queue.put_nowait(event)
 
-    async def events(self, job: str, after: int = 0) -> AsyncGenerator[Event | None]:
-        """A job's events from the one after `after` until it has ended. `None` is a sign of life.
+    def events(self, job: str, after: int = 0) -> AsyncGenerator[Event | None]:
+        return self.events_of([job], after)
+
+    async def events_of(self, jobs: Sequence[str], after: int = 0) -> AsyncGenerator[Event | None]:
+        """The events of some jobs from the one after `after` until all have ended. `None` is a sign of
+        life.
 
         They are read from the storage, where the runner puts them before it tells anyone. So nothing is
         missed, and a job that another process runs or has closed ends here as well.
         """
         told: asyncio.Queue[Event] = asyncio.Queue()
-        self._listeners[job].add(told)
-        last = after
+        last = dict.fromkeys(jobs, after)
+        going = list(last)
+        for job in last:
+            self._listeners[job].add(told)
         try:
             while True:
-                record = self.app.storage.job(job)  # raises when there is no such job
-                for id, kind, body in self.app.storage.events(job, last):
-                    last = id
-                    event = Event(id, job, kind, json.loads(body))
+                found: list[Event] = []
+                for job in list(going):
+                    record = self.app.storage.job(job)  # raises when there is no such job
+                    new = [
+                        Event(id, job, kind, json.loads(body))
+                        for id, kind, body in self.app.storage.events(job, last[job])
+                    ]
+                    if new:
+                        last[job] = new[-1].id
+                    ended = any(_final(event) for event in new)
+                    if record.state.terminal and not ended:
+                        ended = True
+                        if not self._told_its_end(job):
+                            # The index was built anew, and events are in no file.
+                            end = {"state": record.state.value, "detail": record.detail}
+                            new.append(Event(last[job], job, "state_changed", end))
+                    if ended:
+                        going.remove(job)
+                    found += new
+                for event in sorted(found, key=lambda event: event.id):
                     yield event
-                    if _final(event):
-                        return
-                if record.state.terminal:
-                    if not self._told_its_end(job):
-                        # The index was built anew, and events are in no file.
-                        end = {"state": record.state.value, "detail": record.detail}
-                        yield Event(last, job, "state_changed", end)
+                if not going:
                     return
                 try:
                     await asyncio.wait_for(told.get(), KEEP_ALIVE)
                 except TimeoutError:
                     yield None
         finally:
-            self._listeners[job].discard(told)
-            if not self._listeners[job]:
-                self._listeners.pop(job, None)
+            for job in last:
+                self._listeners[job].discard(told)
+                if not self._listeners[job]:
+                    self._listeners.pop(job, None)
 
     def _told_its_end(self, job: str) -> bool:
         stored = self.app.storage.events(job)

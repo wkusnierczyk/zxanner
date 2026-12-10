@@ -725,3 +725,8 @@ textarea {
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
+.said {
+  overflow-x: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

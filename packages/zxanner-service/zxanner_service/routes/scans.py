@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from collections.abc import AsyncGenerator
 from contextlib import aclosing
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Header, HTTPException, Query
 from fastapi.responses import StreamingResponse
@@ -60,6 +60,8 @@ class Scan(BaseModel):
     def _something_to_scan(self) -> Scan:
         if self.request is None and self.preset is None:
             raise ValueError("a scan needs a request or a preset")
+        if self.passes > 1 and self.request and len(self.request.regions) > 1:
+            raise ValueError("several passes become one page, so they take one region")
         return self
 
 
@@ -173,31 +175,51 @@ async def resume_job(id: str, state: Shared) -> JobRecord:
     return again
 
 
-@router.get(
-    "/jobs/{id}/events",
-    response_class=StreamingResponse,
-    responses={200: {"content": {"text/event-stream": {}}, "description": "Server-sent events"}},
-)
+STREAM: dict[int | str, dict[str, Any]] = {
+    200: {"content": {"text/event-stream": {}}, "description": "Server-sent events"}
+}
+Owner = Annotated[
+    bool, Query(description="Cancel the jobs when this connection goes away and stays away")
+]
+LastEvent = Annotated[int, Header(ge=0)]
+
+
+@router.get("/jobs/{id}/events", response_class=StreamingResponse, responses=STREAM)
 async def job_events(
-    id: str,
-    state: Shared,
-    owner: Annotated[
-        bool, Query(description="Cancel the job when this connection goes away and stays away")
-    ] = False,
-    last_event_id: Annotated[int, Header(ge=0)] = 0,
+    id: str, state: Shared, owner: Owner = False, last_event_id: LastEvent = 0
 ) -> StreamingResponse:
     """A job's events as they happen: `state_changed`, `page_received`, `delivery_warning`, `rejected`.
 
     Starts with those that have already happened, or with those after `Last-Event-ID`, and ends with
     the job.
     """
-    state.app.storage.job(id)
+    return _stream(state, [id], owner, last_event_id)
+
+
+@router.get("/events", response_class=StreamingResponse, responses=STREAM)
+async def events_of_jobs(
+    job: Annotated[list[str], Query(min_length=1, max_length=64)],
+    state: Shared,
+    owner: Owner = False,
+    last_event_id: LastEvent = 0,
+) -> StreamingResponse:
+    """The events of several jobs in one stream, which ends with the last of them.
+
+    A browser opens six connections to a service and no more, and one scan can be sixteen jobs.
+    """
+    return _stream(state, job, owner, last_event_id)
+
+
+def _stream(state: Shared, jobs: list[str], owner: bool, after: int) -> StreamingResponse:
+    for job in jobs:
+        state.app.storage.job(job)
 
     async def stream() -> AsyncGenerator[str]:
         if owner:
-            state.jobs.own(id)
+            for job in jobs:
+                state.jobs.own(job)
         try:
-            async with aclosing(state.jobs.events(id, last_event_id)) as events:
+            async with aclosing(state.jobs.events_of(jobs, after)) as events:
                 async for event in events:
                     if event is None:
                         yield ": still here\n\n"
@@ -206,7 +228,8 @@ async def job_events(
                         yield f"id: {event.id}\nevent: {event.kind}\ndata: {data}\n\n"
         finally:
             if owner:
-                state.jobs.disown(id)
+                for job in jobs:
+                    state.jobs.disown(job)
 
     headers = {"Cache-Control": "no-store", "X-Accel-Buffering": "no"}
     return StreamingResponse(stream(), media_type="text/event-stream", headers=headers)

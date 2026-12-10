@@ -7,6 +7,7 @@ Element.prototype.scrollIntoView = () => undefined;
 afterEach(() => {
   cleanup();
   localStorage.clear();
+  sessionStorage.clear();
   location.hash = "";
   vi.unstubAllGlobals();
   vi.useRealTimers();

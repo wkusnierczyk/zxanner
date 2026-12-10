@@ -27,18 +27,29 @@ export function useLoaded<T>(key: string | null, load: () => Promise<T>): Loaded
   });
   const [turn, setTurn] = useState(0);
   const latest = useRef(load);
+  const wanted = useRef(key);
+  // Counts the questions. An answer counts if none to a later question, nor a `set`, has come before it;
+  // asking again while one is on its way does not make that one worthless.
+  const asked = useRef(0);
+  const answered = useRef(0);
   useEffect(() => {
     latest.current = load;
+    wanted.current = key;
   });
   useEffect(() => {
     if (key === null) return;
-    let wanted = true;
+    const mine = ++asked.current;
+    const counts = () => {
+      if (wanted.current !== key || mine <= answered.current) return false;
+      answered.current = mine;
+      return true;
+    };
     latest.current().then(
       (data) => {
-        if (wanted) setState({ key, data, error: null });
+        if (counts()) setState({ key, data, error: null });
       },
       (error: unknown) => {
-        if (wanted)
+        if (counts())
           setState((old) => ({
             key,
             data: old.key === key ? old.data : null,
@@ -46,12 +57,15 @@ export function useLoaded<T>(key: string | null, load: () => Promise<T>): Loaded
           }));
       },
     );
-    return () => {
-      wanted = false;
-    };
   }, [key, turn]);
   const reload = useCallback(() => setTurn((n) => n + 1), []);
-  const set = useCallback((data: T) => setState({ key, data, error: null }), [key]);
+  const set = useCallback(
+    (data: T) => {
+      answered.current = asked.current;
+      setState({ key, data, error: null });
+    },
+    [key],
+  );
   const current = state.key === key;
   return {
     data: current ? state.data : null,
@@ -92,6 +106,18 @@ export function useStored(key: string): [string | null, (value: string | null) =
     [key],
   );
   return [value, store];
+}
+
+/** State that this tab keeps when a part of the page is left, and when it is reloaded. */
+export function useKept<T>(key: string, start: T): [T, (value: T | ((old: T) => T)) => void] {
+  const [value, setValue] = useState<T>(() => {
+    const kept = sessionStorage.getItem(key);
+    return kept === null ? start : (JSON.parse(kept) as T);
+  });
+  useEffect(() => {
+    sessionStorage.setItem(key, JSON.stringify(value));
+  }, [key, value]);
+  return [value, setValue];
 }
 
 /** The part of the address after `#`, as its steps: `#/documents/42` is `["documents", "42"]`. */

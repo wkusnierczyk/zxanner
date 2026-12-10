@@ -26,11 +26,12 @@ export function DuplexGuide({
 }) {
   const jobs = useJobs();
   const action = useAction();
-  const [backs, setBacks] = useState<string | null>(null);
   const [mismatch, setMismatch] = useState<ApiError | null>(null);
   const { duplex } = document;
 
-  const ended = jobs.jobs.find(({ job }) => job.id === backs)?.job.state;
+  // The last scan into this document, which after a jam is the one that went on.
+  const latest = jobs.jobs.find(({ job }) => job.document === document.id)?.job;
+  const ended = latest?.state;
   const finished = useRef<string | null>(null);
   const finish = (order: "interleave" | "as_scanned") =>
     void action.run(async () => {
@@ -45,12 +46,12 @@ export function DuplexGuide({
       }
     });
   useEffect(() => {
-    if (ended !== "completed" || finished.current === backs) return;
-    finished.current = backs;
-    finish("interleave");
-    // Once for each time the backs have been scanned.
+    if (!latest || latest.state !== "completed" || finished.current === latest.id) return;
+    finished.current = latest.id;
+    if (duplex?.side === "backs") finish("interleave");
+    // Once for each scan that has come to its end.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ended, backs]);
+  }, [latest?.id, latest?.state]);
 
   if (!duplex) return null;
   const busy = jobs.running.some(({ job }) => job.device === device);
@@ -65,7 +66,6 @@ export function DuplexGuide({
         document: document.id,
       });
       const ids = accepted.jobs.map((job) => job.id);
-      setBacks(ids[0] ?? null);
       onStarted(ids);
     });
   const again = duplex.side === "backs" && (ended === undefined || hasEnded(ended));
@@ -111,6 +111,11 @@ export function DuplexGuide({
             >
               {again ? "Scan the backs again" : "It is turned, scan the backs"}
             </button>
+            {again && duplex.backs.length ? (
+              <button disabled={action.busy} onClick={() => finish("interleave")}>
+                Put the two sides together
+              </button>
+            ) : null}
           </div>
         </>
       )}
