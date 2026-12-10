@@ -1,0 +1,9 @@
+version: 1
+description: A fast look at what lies on the glass.
+intent:
+  source: [flatbed]
+  color: color
+  resolution: { target: 75, tolerance: [50, 150] }
+  format: any
+recipe: original@1
+output: { format: jpeg }
