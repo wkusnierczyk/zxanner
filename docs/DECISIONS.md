@@ -187,6 +187,19 @@ device (#47, open question 4).
 The backend runs SANE's `scanimage` rather than binding to its library. It leaves scanners that SANE
 reaches through `sane-airscan` to the eSCL backend.
 
+### D-021. A device profile is a table fitted to the target, judged on patches it has not seen
+
+*Date:* 2026-12-10. *Status:* provisional.
+
+The design asks for ICC profiles from an IT8 target without saying how. A polynomial from device RGB to the
+space under L\*a\*b\* is fitted to the 264 colour patches; its degree, its bend and its damping are those that
+do best on patches left out of the fit. It is written as an ICC 2.4 input profile with a table of 33³ nodes and
+applied by LittleCMS. The figure to go by is `held_out_mean`, the mean CIEDE2000 on patches that had no part in
+the profile, since any table can be made to fit the patches it was made from.
+
+The contract gains `pages/{id}/target` and `/profile`, and `devices/{id}/profiles`. Colour conversion works in
+8 bits a channel; a 16-bit page loses the rest, and its report says so.
+
 ## Open questions
 
 The design's [open questions](DESIGN.md#open-questions), what answers each, and the default in use

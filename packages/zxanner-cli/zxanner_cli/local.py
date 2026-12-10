@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Literal, Protocol, Self
 
 from zxanner_core.app import Application
+from zxanner_core.color.profile import ProfileReport, delete_profile, make_profile, profiles
 from zxanner_core.export import Note, OutputSettings
 from zxanner_core.preset import Preset, Resolved, Unresolvable
 from zxanner_core.raster import encode_png
@@ -68,6 +69,9 @@ class Session(Protocol):
     async def turn_over(self, document: str) -> Document: ...
     async def finish_duplex(self, document: str, order: Order) -> Document: ...
     async def split(self, page: str, name: str) -> Document: ...
+    async def make_profile(self, page: str, reference: str) -> ProfileReport: ...
+    async def profiles(self, device: str) -> list[ProfileReport]: ...
+    async def delete_profile(self, device: str, source: str) -> None: ...
     async def export(
         self, document: str, settings: OutputSettings, destination: str, folder: Path | None
     ) -> tuple[list[str], list[Note]]:
@@ -180,6 +184,16 @@ class LocalSession:
     async def split(self, page: str, name: str) -> Document:
         record = self.app.storage.page(page)
         return await asyncio.to_thread(split_photos, self.app.storage, record, name=name)
+
+    async def make_profile(self, page: str, reference: str) -> ProfileReport:
+        record = self.app.storage.page(page)
+        return await asyncio.to_thread(make_profile, self.app.storage, record, reference)
+
+    async def profiles(self, device: str) -> list[ProfileReport]:
+        return profiles(self.app.storage, device)
+
+    async def delete_profile(self, device: str, source: str) -> None:
+        delete_profile(self.app.storage, device, source)
 
     async def export(
         self, document: str, settings: OutputSettings, destination: str, folder: Path | None

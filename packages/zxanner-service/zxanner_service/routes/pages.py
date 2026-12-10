@@ -7,7 +7,10 @@ from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Header, Query, Response
 from fastapi.responses import FileResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
+from zxanner_core.color.cgats import read_reference
+from zxanner_core.color.profile import ProfileReport, make_profile
+from zxanner_core.color.target import Corners, likeness_of, locate
 from zxanner_core.recipe import Recipe, RecipeChoice
 from zxanner_core.records import Document, PageRecord
 from zxanner_core.stages import StageReport
@@ -112,6 +115,49 @@ async def split_page(id: str, body: Split, state: Shared) -> Document:
     async with state.heavy:
         return await asyncio.to_thread(
             split_photos, state.app.storage, page, name=body.name, photos=body.photos
+        )
+
+
+class Target(BaseModel):
+    """`reference` is the text of the CGATS file that came with the IT8.7/2 target."""
+
+    reference: str = Field(max_length=1_000_000)
+    corners: Corners | None = Field(
+        default=None, description="Where the colour patches lie; looked for when left out"
+    )
+
+
+class Located(BaseModel):
+    corners: Corners
+    #: How alike the patches and the reference look: 1 is perfectly.
+    likeness: float
+
+
+@router.post("/pages/{id}/target", tags=["colour"])
+async def find_target(id: str, body: Target, state: Shared) -> Located:
+    """Where a colour target lies on a page, or how well given corners fit, to check before profiling."""
+    page = state.app.storage.page(id)
+
+    def find() -> Located:
+        reference = read_reference(body.reference)
+        raster = page_raster(state.app.storage, page)
+        if body.corners:
+            fits = likeness_of(raster, body.corners, reference)
+            return Located(corners=body.corners, likeness=round(fits, 4))
+        corners, likeness = locate(raster, reference)
+        return Located(corners=corners, likeness=round(likeness, 4))
+
+    async with state.heavy:
+        return await asyncio.to_thread(find)
+
+
+@router.post("/pages/{id}/profile", status_code=201, tags=["colour"])
+async def profile_device(id: str, body: Target, state: Shared) -> ProfileReport:
+    """Makes the colour profile of the device and source the page came from, in place of any before."""
+    page = state.app.storage.page(id)
+    async with state.heavy:
+        return await asyncio.to_thread(
+            make_profile, state.app.storage, page, body.reference, body.corners
         )
 
 

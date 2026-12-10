@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter
 from pydantic import BaseModel, Field
+from zxanner_core.color.profile import ProfileReport, delete_profile, profiles
 from zxanner_core.workflows import WorkflowInfo, preview_request, workflows
 from zxanner_device.backend import DeviceDescriptor, DeviceStatus, ScanRequest
 from zxanner_device.capabilities import Capabilities, ColorMode, Resolution
@@ -131,6 +132,18 @@ async def validate_request(id: str, body: ScanRequest, state: Shared) -> Validat
     if isinstance(result, Rejected):
         return Validation(problems=list(result.problems))
     return Validation(request=result.request)
+
+
+@router.get("/devices/{id}/profiles", tags=["colour"])
+async def list_profiles(id: str, state: Shared) -> list[ProfileReport]:
+    """The device's colour profiles, one for each source that has one, and how good they are."""
+    return profiles(state.app.storage, id)
+
+
+@router.delete("/devices/{id}/profiles/{source}", status_code=204, tags=["colour"])
+async def remove_profile(id: str, source: str, state: Shared) -> None:
+    """Removes a profile. Its measurements stay on record."""
+    delete_profile(state.app.storage, id, source)
 
 
 async def _capabilities(state: Shared, id: str) -> Capabilities:

@@ -284,6 +284,78 @@
     "title": "Connect",
     "type": "object"
    },
+   "Corners": {
+    "additionalProperties": false,
+    "description": "The outer corners of the colour patches, in mm: of A1, A22, L22 and L1, in that order.",
+    "properties": {
+     "points": {
+      "description": "x and y of the corners at A1, A22, L22 and L1",
+      "maxItems": 4,
+      "minItems": 4,
+      "prefixItems": [
+       {
+        "maxItems": 2,
+        "minItems": 2,
+        "prefixItems": [
+         {
+          "type": "number"
+         },
+         {
+          "type": "number"
+         }
+        ],
+        "type": "array"
+       },
+       {
+        "maxItems": 2,
+        "minItems": 2,
+        "prefixItems": [
+         {
+          "type": "number"
+         },
+         {
+          "type": "number"
+         }
+        ],
+        "type": "array"
+       },
+       {
+        "maxItems": 2,
+        "minItems": 2,
+        "prefixItems": [
+         {
+          "type": "number"
+         },
+         {
+          "type": "number"
+         }
+        ],
+        "type": "array"
+       },
+       {
+        "maxItems": 2,
+        "minItems": 2,
+        "prefixItems": [
+         {
+          "type": "number"
+         },
+         {
+          "type": "number"
+         }
+        ],
+        "type": "array"
+       }
+      ],
+      "title": "Points",
+      "type": "array"
+     }
+    },
+    "required": [
+     "points"
+    ],
+    "title": "Corners",
+    "type": "object"
+   },
    "DeviceDescriptor": {
     "additionalProperties": false,
     "description": "Who a device is.\n\nThe identifier is built from the backend, make, model and the serial number or UUID. Firmware is\nleft out on purpose: an update must not orphan the profiles and measurements stored for the device.",
@@ -1116,6 +1188,23 @@
     "title": "JobView",
     "type": "object"
    },
+   "Located": {
+    "properties": {
+     "corners": {
+      "$ref": "#/components/schemas/Corners"
+     },
+     "likeness": {
+      "title": "Likeness",
+      "type": "number"
+     }
+    },
+    "required": [
+     "corners",
+     "likeness"
+    ],
+    "title": "Located",
+    "type": "object"
+   },
    "NewDocument": {
     "properties": {
      "duplex": {
@@ -1729,6 +1818,71 @@
      "detail"
     ],
     "title": "Problem",
+    "type": "object"
+   },
+   "ProfileReport": {
+    "additionalProperties": false,
+    "description": "How good a profile is, in CIEDE2000 over the target's 264 patches.",
+    "properties": {
+     "after_max": {
+      "title": "After Max",
+      "type": "number"
+     },
+     "after_mean": {
+      "title": "After Mean",
+      "type": "number"
+     },
+     "before_max": {
+      "title": "Before Max",
+      "type": "number"
+     },
+     "before_mean": {
+      "title": "Before Mean",
+      "type": "number"
+     },
+     "corners": {
+      "$ref": "#/components/schemas/Corners"
+     },
+     "device": {
+      "title": "Device",
+      "type": "string"
+     },
+     "held_out_mean": {
+      "title": "Held Out Mean",
+      "type": "number"
+     },
+     "likeness": {
+      "title": "Likeness",
+      "type": "number"
+     },
+     "made": {
+      "format": "date-time",
+      "title": "Made",
+      "type": "string"
+     },
+     "page": {
+      "title": "Page",
+      "type": "string"
+     },
+     "source": {
+      "title": "Source",
+      "type": "string"
+     }
+    },
+    "required": [
+     "device",
+     "source",
+     "page",
+     "made",
+     "corners",
+     "likeness",
+     "before_mean",
+     "before_max",
+     "after_mean",
+     "after_max",
+     "held_out_mean"
+    ],
+    "title": "ProfileReport",
     "type": "object"
    },
    "Recipe": {
@@ -2433,6 +2587,32 @@
     "title": "Steps",
     "type": "object"
    },
+   "Target": {
+    "description": "`reference` is the text of the CGATS file that came with the IT8.7/2 target.",
+    "properties": {
+     "corners": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Corners"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Where the colour patches lie; looked for when left out"
+     },
+     "reference": {
+      "maxLength": 1000000,
+      "title": "Reference",
+      "type": "string"
+     }
+    },
+    "required": [
+     "reference"
+    ],
+    "title": "Target",
+    "type": "object"
+   },
    "Unresolvable": {
     "additionalProperties": false,
     "properties": {
@@ -2942,6 +3122,120 @@
     "summary": "Suggest Preview",
     "tags": [
      "devices"
+    ]
+   }
+  },
+  "/api/devices/{id}/profiles": {
+   "get": {
+    "description": "The device's colour profiles, one for each source that has one, and how good they are.",
+    "operationId": "list_profiles_api_devices__id__profiles_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "title": "Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/ProfileReport"
+         },
+         "title": "Response List Profiles Api Devices  Id  Profiles Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "4XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "Refused"
+     },
+     "5XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "The device or the service failed"
+     }
+    },
+    "summary": "List Profiles",
+    "tags": [
+     "devices",
+     "colour"
+    ]
+   }
+  },
+  "/api/devices/{id}/profiles/{source}": {
+   "delete": {
+    "description": "Removes a profile. Its measurements stay on record.",
+    "operationId": "remove_profile_api_devices__id__profiles__source__delete",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "title": "Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "source",
+      "required": true,
+      "schema": {
+       "title": "Source",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "4XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "Refused"
+     },
+     "5XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "The device or the service failed"
+     }
+    },
+    "summary": "Remove Profile",
+    "tags": [
+     "devices",
+     "colour"
     ]
    }
   },
@@ -4165,6 +4459,70 @@
     ]
    }
   },
+  "/api/pages/{id}/profile": {
+   "post": {
+    "description": "Makes the colour profile of the device and source the page came from, in place of any before.",
+    "operationId": "profile_device_api_pages__id__profile_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "title": "Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/Target"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ProfileReport"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "4XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "Refused"
+     },
+     "5XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "The device or the service failed"
+     }
+    },
+    "summary": "Profile Device",
+    "tags": [
+     "pages",
+     "colour"
+    ]
+   }
+  },
   "/api/pages/{id}/render": {
    "get": {
     "description": "The page through a recipe. The ETag is the hash of the master and the recipe.",
@@ -4404,6 +4762,70 @@
     "summary": "Split Page",
     "tags": [
      "pages"
+    ]
+   }
+  },
+  "/api/pages/{id}/target": {
+   "post": {
+    "description": "Where a colour target lies on a page, or how well given corners fit, to check before profiling.",
+    "operationId": "find_target_api_pages__id__target_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "title": "Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/Target"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Located"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "4XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "Refused"
+     },
+     "5XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "The device or the service failed"
+     }
+    },
+    "summary": "Find Target",
+    "tags": [
+     "pages",
+     "colour"
     ]
    }
   },

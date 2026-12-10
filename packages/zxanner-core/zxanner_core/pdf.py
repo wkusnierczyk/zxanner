@@ -19,7 +19,8 @@ import pikepdf
 from pikepdf import Array, Dictionary, Name, Operator, Pdf, Stream
 from PIL import Image, ImageCms
 
-from zxanner_core.raster import MM_PER_INCH, Raster, to_pil
+from zxanner_core.color.icc import display_p3
+from zxanner_core.raster import MM_PER_INCH, Raster, embedded_profile, to_pil
 
 POINTS_PER_MM: Final = 72 / MM_PER_INCH
 
@@ -102,12 +103,15 @@ def _drop_empty_operators(form: Stream) -> None:
 
 def _image(pdf: Pdf, page: PdfPage) -> Stream:
     raster = page.raster
+    space: pikepdf.Object = Name.DeviceRGB if raster.is_color else Name.DeviceGray
+    if raster.space == "display-p3" and raster.is_color:
+        space = Array([Name.ICCBased, pdf.make_indirect(Stream(pdf, display_p3(), N=3))])
     common = {
         "Type": Name.XObject,
         "Subtype": Name.Image,
         "Width": raster.width,
         "Height": raster.height,
-        "ColorSpace": Name.DeviceRGB if raster.is_color else Name.DeviceGray,
+        "ColorSpace": space,
         "BitsPerComponent": 8,
     }
     if raster.bilevel:
@@ -137,7 +141,13 @@ def jpeg_bytes(raster: Raster, quality: int) -> bytes:
     # Full colour resolution from 90 up: below it, text in colour matters less than the size.
     sampling = 0 if quality >= 90 else 2
     to_pil(raster).save(
-        out, "JPEG", quality=quality, subsampling=sampling, dpi=_whole(raster), optimize=True
+        out,
+        "JPEG",
+        quality=quality,
+        subsampling=sampling,
+        dpi=_whole(raster),
+        optimize=True,
+        icc_profile=embedded_profile(raster),
     )
     return out.getvalue()
 

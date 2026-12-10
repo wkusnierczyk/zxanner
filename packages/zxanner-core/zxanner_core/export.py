@@ -19,7 +19,7 @@ from zxanner_device.capabilities import Model
 
 from zxanner_core import __version__, ocr, xmp
 from zxanner_core.pdf import PdfPage, jpeg_bytes, write_pdf
-from zxanner_core.raster import Raster, encode_png, to_pil
+from zxanner_core.raster import Raster, embedded_profile, encode_png, to_pil
 from zxanner_core.recipe import Recipe, RecipeBook
 from zxanner_core.records import Document, DocumentPage, PageRecord
 from zxanner_core.render import Rendered, Renderer
@@ -278,7 +278,8 @@ def _tiff(rasters: list[Raster], packet: bytes, notes: list[Note]) -> bytes:
     bilevel = all(r.bilevel for r in rasters)
     out = io.BytesIO()
     for image, raster in zip(images, rasters, strict=True):
-        image.encoderinfo = {"dpi": raster.dpi}
+        profile = embedded_profile(raster)
+        image.encoderinfo = {"dpi": raster.dpi} | ({"icc_profile": profile} if profile else {})
     images[0].save(
         out,
         "TIFF",
@@ -287,6 +288,7 @@ def _tiff(rasters: list[Raster], packet: bytes, notes: list[Note]) -> bytes:
         compression="group4" if bilevel else "tiff_adobe_deflate",
         dpi=rasters[0].dpi,
         tiffinfo={700: packet},
+        icc_profile=embedded_profile(rasters[0]),
     )
     return out.getvalue()
 
