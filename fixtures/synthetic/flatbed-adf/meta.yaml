@@ -1,0 +1,5 @@
+# A flatbed and a one-sided feeder, the commonest multifunction shape. Resolutions depend on the
+# colour mode, and the feeder takes no small originals.
+protocol: escl
+provenance: synthetic
+faults: [busy, feeder_empty, jam, cover_open, asleep, cancel, abort, wrong_resolution]

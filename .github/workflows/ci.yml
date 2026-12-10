@@ -1,0 +1,40 @@
+name: CI
+
+# Every action is pinned to a commit, with its version in a comment, since a tag can be moved to
+# other code; Dependabot updates the two together.
+
+on:
+  pull_request:
+  push:
+    branches: [main, "dev-*"]
+
+concurrency:
+  # A new push to a pull request cancels the superseded run; a branch push is never cancelled.
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: true
+      - name: Install, from the lockfile as committed
+        run: uv sync --locked --all-packages
+      - name: Lint
+        run: make lint
+      - name: Types
+        run: make types
+      - name: Structure
+        run: make structure
+      - name: Tests
+        run: make test
+      - name: Packages build
+        run: for package in packages/*/; do uv build --wheel --out-dir /tmp/dist "$package"; done
