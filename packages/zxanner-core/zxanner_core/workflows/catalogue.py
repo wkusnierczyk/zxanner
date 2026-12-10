@@ -29,6 +29,7 @@ def workflows(capabilities: Capabilities) -> list[WorkflowInfo]:
         ("duplex", "Both sides", double, "a feeder that reads both sides"),
         ("manual_duplex", "Both sides, turning the stack", by_hand, "a one-sided feeder"),
         ("photo_split", "Several photos at once", glass, "a flatbed"),
+        ("multi_pass", "Several scans of one thing, averaged", glass, "a flatbed"),
     ]
     return [
         WorkflowInfo(

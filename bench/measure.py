@@ -14,6 +14,7 @@ from collections.abc import Callable, Iterable, Iterator
 from pathlib import Path
 from typing import Any, Final
 
+import cv2
 import numpy as np
 from zxanner_core import ocr, tesseract
 from zxanner_core.color.cgats import patch_names, read_reference
@@ -29,6 +30,7 @@ from zxanner_core.stages.geometry import skew
 
 from bench.color_target import reference_file, reference_lab, scan_of_target
 from bench.reference import Page, blank_pages, geometry_pages, text_pages, turned_pages
+from bench.repair_samples import inked, passes, picture, printed
 
 ROOT: Final = Path(__file__).resolve().parent.parent
 #: The figure, whether it must be at most or at least the bound, and the bound.
@@ -42,6 +44,8 @@ BOUNDS: Final = {
     "color_before": ("at least", 5.0),
     "color_after": ("at most", 1.0),
     "color_held_out": ("at most", 1.5),
+    "noise_eight_passes": ("at most", 1.05),
+    "descreen_against_blur": ("at most", 1.0),
     "ocr_accuracy_en": ("at least", 0.97),
     "ocr_accuracy_de": ("at least", 0.97),
     "ocr_accuracy_pl": ("at least", 0.97),
@@ -119,6 +123,59 @@ def color(_pages: Iterable[Page]) -> tuple[Rows, dict[str, float]]:
     ]
     figures = {"before": float(before.mean()), "after": float(after.mean()), "held_out": held_out}
     return rows, {f"color_{name}": value for name, value in figures.items()}
+
+
+def multipass(_pages: Iterable[Page]) -> tuple[Rows, dict[str, float]]:
+    """The noise on an even patch after averaging, against what the square root of the number promises."""
+    scans = passes(8)
+    patch = (slice(-230, -30), slice(-300, -40))
+    rows: Rows = []
+    alone = float(scans[0].pixels[patch].astype(float).std(axis=(0, 1)).mean())
+    for count in (1, 2, 4, 8):
+        names = tuple(str(n) for n in range(1, count))
+        stage = STAGES["average"].model_validate({"stage": "average", "pages": names})
+        result = stage.apply(scans[0], Context(load=lambda name: scans[int(name)]))
+        noise = float(result.raster.pixels[patch].astype(float).std(axis=(0, 1)).mean())
+        promised = alone / count**0.5
+        rows.append(
+            {
+                "passes": count,
+                "noise": round(noise, 3),
+                "promised": round(promised, 3),
+                "share": round(noise / promised, 3),
+                "largest_shift_px": (result.details or {}).get("shift_px", 0.0),
+            }
+        )
+    return rows, {"noise_eight_passes": float(rows[-1]["share"])}
+
+
+def descreen(_pages: Iterable[Page]) -> tuple[Rows, dict[str, float]]:
+    """How far a printed picture is from the same without dots, and whether a plain blur would do as well.
+
+    The blur is the best of eight for each screen, chosen knowing the answer, which nobody has in practice.
+    """
+    clean = picture()
+    without = inked(clean) * 255
+
+    def off(pixels: Any) -> float:
+        return float(np.sqrt(np.mean((pixels.astype(float) - without) ** 2)))
+
+    rows: Rows = []
+    for lpi in (85, 100, 120, 133, 150, 175):
+        page = printed(clean, lpi)
+        result = STAGES["descreen"].model_validate({"stage": "descreen"}).apply(page, Context())
+        widths = (0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 1.0)
+        blurred = [cv2.GaussianBlur(page.pixels, (0, 0), page.dpi[0] / lpi * w) for w in widths]
+        rows.append(
+            {
+                "lpi": lpi,
+                "found_lpi": (result.details or {}).get("lpi"),
+                "before": round(off(page.pixels), 2),
+                "after": round(off(result.raster.pixels), 2),
+                "best_blur": round(min(off(b) for b in blurred), 2),
+            }
+        )
+    return rows, {"descreen_against_blur": max(r["after"] / r["best_blur"] for r in rows)}
 
 
 def blank(pages: Iterable[Page]) -> tuple[Rows, dict[str, float]]:
@@ -226,6 +283,8 @@ def main(arguments: list[str]) -> int:
         ("orientation", orientation, turned_pages, "turned"),
         ("blank", blank, blank_pages, "blank"),
         ("color", color, lambda: (), ""),
+        ("multipass", multipass, lambda: (), ""),
+        ("descreen", descreen, lambda: (), ""),
         ("ocr", reading, text_pages, "text"),
     )
     for name, measure, drawn, label in sets:

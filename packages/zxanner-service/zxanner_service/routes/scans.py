@@ -14,6 +14,7 @@ from zxanner_core.preset import Preset, Resolved, Unresolvable, resolve
 from zxanner_core.recipe import RecipeChoice
 from zxanner_core.records import Document, Duplex, JobRecord
 from zxanner_core.workflows import split_jobs
+from zxanner_core.workflows.multipass import MOST_PASSES
 from zxanner_device.backend import ScanRequest
 from zxanner_device.validate import require
 
@@ -22,7 +23,9 @@ from zxanner_service.state import Shared
 
 router = APIRouter(tags=["scans"])
 
-WorkflowName = Literal["scan", "preview", "batch", "duplex", "manual_duplex", "photo_split"]
+WorkflowName = Literal[
+    "scan", "preview", "batch", "duplex", "manual_duplex", "photo_split", "multi_pass"
+]
 
 
 class Scan(BaseModel):
@@ -40,6 +43,12 @@ class Scan(BaseModel):
     document: str | None = None
     name: str = Field(default="", max_length=200)
     recipe: RecipeChoice = None
+    passes: int = Field(
+        default=1,
+        ge=1,
+        le=MOST_PASSES,
+        description="Scan the same this many times, for `POST /documents/{id}/combine` to average",
+    )
     queue: bool = Field(
         default=False, description="Wait for a busy device instead of being refused"
     )
@@ -52,7 +61,7 @@ class Scan(BaseModel):
 
 
 class Accepted(BaseModel):
-    """Several jobs only for several regions on a device that takes one at a time."""
+    """Several jobs for several passes, or for several regions on a device that takes one at a time."""
 
     jobs: list[JobRecord]
     document: Document | None
@@ -83,6 +92,7 @@ async def scan(body: Scan, state: Shared) -> Accepted:
             workflow = workflow or resolved.workflow
     assert request is not None
     requests = [require(r, capabilities).request for r in split_jobs(request, capabilities)]
+    requests = [each for each in requests for _ in range(body.passes)]
     if workflow is None:
         source = capabilities.source(request.source)
         assert source is not None  # it has just been validated

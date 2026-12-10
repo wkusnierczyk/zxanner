@@ -22,6 +22,8 @@ in `measure.py`.
 | Colour difference (mean CIEDE2000) without a profile | `color.csv` | 5.18 | |
 | The same with one, on the patches it was made from | `color.csv` | 0.44 | 1.0 |
 | The same on patches left out of it | `color.csv` | 0.47 | 1.5 |
+| Noise of eight averaged passes, against 1/√8 | `multipass.csv` | 0.87 | 1.05 |
+| Descreened print, against the best plain blur | `descreen.csv` | 0.97 at worst | 1.0 |
 | OCR character accuracy, en / de / pl | `ocr.csv` | 1.00 / 1.00 / 1.00 | 0.97 |
 
 The first run had a blank-page precision of 0.86: pages with nothing but a page number were taken for blank,
@@ -34,6 +36,10 @@ page is left as it lies. What is missed at 150 dpi is 8-point text.
 The scanner whose colours are corrected is made up: it mixes its channels, bends its tones and adds noise, but it
 is smooth and the same everywhere on the glass, which a real one is not. Expect a real device to come out worse.
 `zx profile make` reports the same three figures for yours and keeps them under `devices/<id>/measurements/`.
+
+Averaging does a little better than the square root of the number of passes allows, because laying a pass over by a
+part of a pixel smooths it slightly; the fine lines of the sample keep their contrast to 2 %. The blur that
+descreening is compared with is the best of eight widths for each screen, picked knowing the answer.
 
 **What these figures are worth.** The pages are drawn, not scanned: their flaws are the ones someone thought
 of, and their fonts are clean. They show that a change made something worse; they do not say how well a real

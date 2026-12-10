@@ -15,7 +15,7 @@ from zxanner_core.export import Note, OutputSettings, write_export
 from zxanner_core.recipe import RecipeChoice
 from zxanner_core.records import Document, DocumentPage, Duplex
 from zxanner_core.storage import NotFound, StorageError
-from zxanner_core.workflows import finish_duplex
+from zxanner_core.workflows import combine, finish_duplex
 from zxanner_core.workflows.duplex import turn_over
 
 from zxanner_service.state import Shared
@@ -53,6 +53,12 @@ class FinishDuplex(BaseModel):
     order: Literal["interleave", "as_scanned"] = Field(
         default="interleave",
         description="as_scanned accepts unequal counts: all fronts, then backs",
+    )
+
+
+class Combine(BaseModel):
+    deep: bool = Field(
+        default=False, description="Keep the finer levels that averaging makes, in 16 bits"
     )
 
 
@@ -138,6 +144,13 @@ async def stack_turned(id: str, state: Shared) -> Document:
 async def put_sides_together(id: str, body: FinishDuplex, state: Shared) -> Document:
     """Puts fronts and backs together, or answers `duplex_count_mismatch` with both counts."""
     return finish_duplex(state.app.storage, id, body.order)
+
+
+@router.post("/documents/{id}/combine", tags=["multi-pass"])
+async def combine_passes(id: str, body: Combine, state: Shared) -> Document:
+    """Makes one page of a document whose pages are scans of the same thing. The scans stay as they are;
+    the page's recipe begins with averaging them."""
+    return combine(state.app.storage, state.app.recipes, id, deep=body.deep)
 
 
 @router.post("/documents/{id}/export")

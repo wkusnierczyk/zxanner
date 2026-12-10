@@ -194,3 +194,16 @@ def test_a_service_that_is_not_there(monkeypatch: pytest.MonkeyPatch) -> None:
     code, _, err = zx("docs", "list")
     assert (code, err.startswith("service_unreachable")) == (1, True)
     assert zx("maintenance", "verify")[0] == 2
+
+
+def test_averaging(fake: Fake, tmp_path: Path) -> None:
+    scanner = fake(platen=photo_sheet(3))
+    code, out, err = zx(
+        "average", scanner.address, "--passes", 3, "--resolution", 75, "--export", tmp_path
+    )
+    assert code == 0, err
+    assert len(scanner.jobs) == 3
+    assert "average: applied" in err
+    assert "scans 3" in err
+    assert Path(out.splitlines()[-1]).suffix == ".tif"
+    assert zx("average", scanner.address, "--passes", 1)[0] == 2

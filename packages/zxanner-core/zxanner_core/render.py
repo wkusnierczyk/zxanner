@@ -60,7 +60,12 @@ class Renderer:
 
     def context(self, page: PageRecord) -> Context:
         folder = self.storage.device_folder(page.device.id)
-        return Context(device_folder=folder, source=page.request.source)
+        # Pages never change, so a recipe that names one by its id says all there is to its digest.
+        return Context(
+            device_folder=folder,
+            source=page.request.source,
+            load=lambda other: self._master(self.storage.page(other)),
+        )
 
     def digest(
         self, page: PageRecord, recipe: Recipe, *, rotate: int = 0, longest: int | None = None

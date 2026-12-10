@@ -301,6 +301,27 @@ export interface paths {
         patch: operations["change_document_api_documents__id__patch"];
         trace?: never;
     };
+    "/api/documents/{id}/combine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Combine Passes
+         * @description Makes one page of a document whose pages are scans of the same thing. The scans stay as they are;
+         *     the page's recipe begins with averaging them.
+         */
+        post: operations["combine_passes_api_documents__id__combine_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/documents/{id}/export": {
         parameters: {
             query?: never;
@@ -787,7 +808,7 @@ export interface components {
     schemas: {
         /**
          * Accepted
-         * @description Several jobs only for several regions on a device that takes one at a time.
+         * @description Several jobs for several passes, or for several regions on a device that takes one at a time.
          */
         Accepted: {
             document: components["schemas"]["Document"] | null;
@@ -920,6 +941,15 @@ export interface components {
          * @enum {string}
          */
         ColorMode: "bw" | "grey" | "color";
+        /** Combine */
+        Combine: {
+            /**
+             * Deep
+             * @description Keep the finer levels that averaging makes, in 16 bits
+             * @default false
+             */
+            deep: boolean;
+        };
         /** Connect */
         Connect: {
             /** Address */
@@ -1802,6 +1832,12 @@ export interface components {
              * @default
              */
             name: string;
+            /**
+             * Passes
+             * @description Scan the same this many times, for `POST /documents/{id}/combine` to average
+             * @default 1
+             */
+            passes: number;
             /** Preset */
             preset?: string | null;
             /**
@@ -1816,7 +1852,7 @@ export interface components {
              * Workflow
              * @description Left out, it follows from the preset or the source
              */
-            workflow?: ("scan" | "preview" | "batch" | "duplex" | "manual_duplex" | "photo_split") | null;
+            workflow?: ("scan" | "preview" | "batch" | "duplex" | "manual_duplex" | "photo_split" | "multi_pass") | null;
         };
         /**
          * ScanRequest
@@ -2736,6 +2772,50 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["DocumentChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Document"];
+                };
+            };
+            /** @description Refused */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The device or the service failed */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    combine_passes_api_documents__id__combine_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Combine"];
             };
         };
         responses: {

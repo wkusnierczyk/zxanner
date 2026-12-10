@@ -61,6 +61,15 @@ file of what each one measures, zxanner can learn how yours differs. Scan the ca
 adjustment left alone, then give its page and the file to `zx profile make <page> --reference <file>`. From then on
 the stage *Color profile*, part of the recipe *Photo color*, corrects what that scanner delivers from that source.
 
+## Less noise, and printed pictures
+
+For a photo worth the time, `zx average <scanner> --passes 8` scans it several times and averages: four passes halve
+the noise, sixteen quarter it. Nothing may move on the glass meanwhile. Scans that do not lie exactly right are laid
+over each other, and any that cannot be is left out; the report says how many, and how much noise is left.
+
+Pictures from magazines and books are printed as dots, which make ugly patterns when scanned. The recipe stage
+*Descreen* finds how the picture was printed and takes the dots out. It needs to see them: scan at 600 dpi.
+
 ## Presets
 
 ![A preset and what it comes to on the chosen scanner](images/presets.png)
