@@ -1,0 +1,16 @@
+[project]
+name = "zxanner-fake-scanner"
+version = "0"
+description = "A scanner that is not there: replays fixtures and fails on demand"
+requires-python = ">=3.12"
+dependencies = ["lxml>=5.3", "pillow>=11", "pyyaml>=6", "zeroconf>=0.136"]
+
+[project.scripts]
+fake-scanner = "fake_scanner.__main__:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["fake_scanner"]

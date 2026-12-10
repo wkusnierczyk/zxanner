@@ -1,0 +1,35 @@
+.PHONY: setup check lint fmt types structure test version bench hooks
+
+setup: ## install the workspace and the git hooks
+	uv sync --all-packages
+	.githooks/install
+
+check: lint types structure test ## everything CI runs
+
+lint:
+	uv run ruff check .
+	uv run ruff format --check .
+
+fmt:
+	uv run ruff check --fix .
+	uv run ruff format .
+
+types:
+	uv run mypy
+
+structure: ## the rules of the design that code can check
+	uv run python -m zxanner_device.quirks check .
+	uv run python tools/checks/structure.py .
+	uv run python tools/version.py check
+
+test:
+	uv run pytest
+
+version: ## print the version
+	@uv run python tools/version.py
+
+bench: ## measure the pipeline on the reference set, and write bench/results/
+	uv run python -m bench.measure --check
+
+hooks:
+	.githooks/install

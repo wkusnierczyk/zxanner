@@ -1,0 +1,22 @@
+[project]
+name = "zxanner-escl"
+version = "0.2.0"
+description = "eSCL scanner backend for zxanner"
+requires-python = ">=3.12"
+dependencies = ["httpx>=0.27", "lxml>=5.3", "pydantic>=2.9", "zeroconf>=0.136", "zxanner-device"]
+
+[project.entry-points."zxanner.backends"]
+escl = "zxanner_escl.backend:EsclBackend"
+
+[project.entry-points."zxanner.recorders"]
+escl = "zxanner_escl.recorder:EsclRecorder"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["zxanner_escl"]
+
+[tool.uv.sources]
+zxanner-device = { workspace = true }

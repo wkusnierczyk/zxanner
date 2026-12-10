@@ -1,0 +1,10 @@
+name: document-bw
+version: 1
+description: A straight page in pure black and white, the smallest of files.
+stages:
+  - stage: auto_orient
+  - stage: deskew
+  - stage: whiten
+  - stage: binarise
+  - stage: despeckle
+  - stage: blank_page

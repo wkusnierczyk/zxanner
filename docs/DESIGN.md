@@ -3,7 +3,7 @@
 Status: Draft v0.2, preliminary  
 Date: 2026-12-01  
 Owner: Wacek  
-Companion docs: DECISIONS.md, CLAUDE.md (not yet written, see Open questions)  
+Companion docs: [DECISIONS.md](DECISIONS.md)  
 Reference device: HP Color LaserJet Pro MFP M283fdw (first tested device, not a design target)
 
 ## Table of Contents
@@ -622,20 +622,7 @@ All device-dependent results are recorded under `bench/results/<vendor>/<model>/
 <sub>[↑↑ TOC](#table-of-contents) · [← Risks](#risks) · [Open questions →](#open-questions)</sub>
 
 
-To be moved to DECISIONS.md.
-
-| ID | Decision | Rationale |
-|---|---|---|
-| D-001 | Accept each device's hardware envelope; quality comes from software | No client can change a sensor's limits. |
-| D-002 | eSCL first, implemented natively behind the backend interface; SANE second; WSD and vendor protocols as plugins when justified | eSCL is driverless and widely implemented, with no native dependencies. SANE reaches USB and legacy devices. sane-airscan is the differential reference. |
-| D-003 | Strict layering: device interface, backends, core, service, UI | UI and scripts share one API. Core cannot depend on a concrete backend. |
-| D-004 | Non-destructive pipeline with immutable masters and versioned recipes | Re-export without rescanning, reproducibility, auditability. |
-| D-005 | Python 3.12, FastAPI, Pydantic v2, Typer; React, Vite, TypeScript | Standard stack and the strongest image-processing ecosystem. |
-| D-006 | Single user on the LAN; no accounts, telemetry or cloud | Personal tool; default no on social and tracking features. |
-| D-007 | Typed outcomes; no silent clamping, dropping or padding | Silent failure is an architectural smell. |
-| D-008 | No LLM at runtime | OCR and processing are classical and deterministic. |
-| D-009 | Hosted on the always-on Linux workstation; macOS for development | The service must be reachable whenever a scanner is. |
-| D-010 | Device independence: capability-driven behaviour, intent presets, quirks as data, conformance-tested support | Not locked to the current scanner; device behaviour is visible and evidence-backed instead of buried in code. |
+Recorded in [DECISIONS.md](DECISIONS.md), D-001 to D-010 and later. This document refers to them by ID.
 
 ## Open questions
 <sub>[↑↑ TOC](#table-of-contents) · [← Decisions so far](#decisions-so-far)</sub>
@@ -650,4 +637,6 @@ To be moved to DECISIONS.md.
 7. Is Paperless-ngx (or another document system) a real destination, or is a local folder enough?
 8. Should the UI be a PWA, so you can scan from a phone on the LAN?
 9. Should the repository stay private, or become open source after Phase 1? Device independence makes community-contributed device profiles and quirks a real option.
-10. When to split out DECISIONS.md and write CLAUDE.md: now, or once Phase 0 lands?
+10. ~~When to split out DECISIONS.md and write CLAUDE.md: now, or once Phase 0 lands?~~ DECISIONS.md was split out with the repository setup.
+
+Which phase answers each question, and the default in use until then, is in [DECISIONS.md](DECISIONS.md#open-questions).

@@ -1,0 +1,7 @@
+name: photo
+version: 1
+description: A photo with the empty glass around it cut away, its colours untouched.
+stages:
+  - stage: auto_crop
+    margin: 0
+    contrast: 20
