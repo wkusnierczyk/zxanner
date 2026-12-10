@@ -38,6 +38,18 @@ installs `zx` with [uv](https://docs.astral.sh/uv/), and a systemd unit of your 
 newer release to upgrade. `journalctl --user -u zxanner` shows its log. Install Tesseract with its language
 data for searchable output.
 
+## USB and older scanners
+
+Scanners that speak no eSCL are reached through SANE, by a backend of its own that is not installed by itself:
+
+```sh
+sudo apt install sane-utils
+uv tool install --find-links wheels zxanner-cli --with zxanner-sane
+zx devices
+```
+
+If `scanimage -L` finds a scanner, so does zxanner. The container image does not include it.
+
 ## Configuration
 
 `config.yaml` in the data directory (`/data` in the container, else `~/.local/share/zxanner`), read when the

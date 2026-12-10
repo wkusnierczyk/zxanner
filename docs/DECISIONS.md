@@ -171,6 +171,22 @@ it does by itself.
 
 Releases before 1.0.0 may change the contract; each change is recorded here.
 
+### D-020. Adding the SANE backend changed nothing outside it
+
+*Date:* 2026-12-10. *Status:* accepted as the software part of the phase 5 gate.
+
+`tools/checks/zero-diff.sh 5aac8bd^ 5aac8bd` (the merge of the SANE backend, #96):
+
+> 30 file(s) changed within packages/zxanner-sane/ devices/ fixtures/ and the lockfile, 0 outside
+
+Core, service, command line and UI were not touched, and the conformance suite, layering, vendor and
+dependency checks covered the new backend without being told of it. What this does not show: both sets of
+fixtures were made up by the same hand as the backends. The gate is complete only with a second physical
+device (#47, open question 4).
+
+The backend runs SANE's `scanimage` rather than binding to its library. It leaves scanners that SANE
+reaches through `sane-airscan` to the eSCL backend.
+
 ## Open questions
 
 The design's [open questions](DESIGN.md#open-questions), what answers each, and the default in use

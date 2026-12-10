@@ -67,6 +67,7 @@ make e2e     # the UI and the service together, in a browser, against fake scann
 |---|---|
 | `packages/zxanner-device` | The backend interface, capability model, validation, quirks |
 | `packages/zxanner-escl` | The eSCL backend |
+| `packages/zxanner-sane` | The SANE backend, for USB and older scanners |
 | `packages/zxanner-core` | Image pipeline, storage, presets |
 | `packages/zxanner-service` | The HTTP service |
 | `packages/zxanner-cli` | The `zx` command |
