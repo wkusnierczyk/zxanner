@@ -13,6 +13,9 @@ evidence of how a real device behaves.
   faults/<name>.json   recorded faults, optional: the evidence quirks point to
 ```
 
+A SANE set holds what `scanimage` prints instead of XML: `list.txt` for the devices, separated by tabs, and
+`options.txt` with one `options-<source>.txt` for each source, as `scanimage --source=… -A` shows them.
+
 `meta.yaml`:
 
 ```yaml

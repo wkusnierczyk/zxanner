@@ -1,0 +1,41 @@
+
+All options specific to device `synthetic:libusb:001:004':
+  Scan mode:
+    --mode Lineart|Gray|Color [Color]
+        Selects the scan mode (e.g., lineart, monochrome, or color).
+    --resolution 75..600dpi (in steps of 25) [75]
+        Sets the resolution of the scanned image.
+    --source Flatbed|ADF [Flatbed]
+        Selects the scan source (such as a document-feeder).
+  Geometry:
+    -l 0..215.9mm (in steps of 0.0846667) [0]
+        Top-left x position of scan area.
+    -t 0..297.011mm (in steps of 0.0846667) [0]
+        Top-left y position of scan area.
+    -x 0..215.9mm (in steps of 0.0846667) [215.9]
+        Width of scan-area.
+    -y 0..297.011mm (in steps of 0.0846667) [297.011]
+        Height of scan-area.
+  Enhancement:
+    --brightness -100..100% (in steps of 1) [0]
+        Controls the brightness of the acquired image.
+    --contrast -100..100% (in steps of 1) [0]
+        Controls the contrast of the acquired image.
+    --threshold 0..255 (in steps of 1) [inactive]
+        Select minimum-brightness to get a white point.
+    --lamp-off-time 0|1|5|15 [5] [advanced]
+        Lamp off time, in minutes.
+    --gamma-correction Default|User defined|High density printing [Default]
+        Selects the gamma correction value from a list of pre-defined devices
+        or the user defined table.
+  Sensors:
+    --scan[=(yes|no)] [no] [hardware]
+        Scan button
+    --clear-calibration
+        Clear calibration cache
+    --color-filter <string> [inactive]
+        Selects the colour that is dropped.
+
+Type ``scanimage --help -d DEVICE'' to get list of all options for DEVICE.
+
+List of available devices:
