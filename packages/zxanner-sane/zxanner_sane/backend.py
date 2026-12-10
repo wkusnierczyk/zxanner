@@ -39,6 +39,7 @@ class Timeouts:
     """Seconds. A page at a high resolution over USB 1 takes minutes."""
 
     ask: float = 60
+    look: float = 15
     page: float = 600
 
 
@@ -79,8 +80,9 @@ class SaneBackend:
         self._jobs: dict[str, _Job] = {}
 
     async def discover(self, timeout: float) -> list[DeviceDescriptor]:
-        """SANE looks in its own time, which no option shortens, so `timeout` is only its least."""
-        listed = await self._list(max(timeout, self._timeouts.ask))
+        """SANE looks in its own time, which no option shortens: with drivers for the network it takes
+        some seconds whatever `timeout` says, so it gets `look` seconds beyond that."""
+        listed = await self._list(timeout + self._timeouts.look)
         found = []
         for device in listed:
             if device.address.startswith(ELSEWHERE):

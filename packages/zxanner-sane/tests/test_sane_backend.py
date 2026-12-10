@@ -133,8 +133,8 @@ async def test_without_scanimage(sane: FakeSane) -> None:
 
 
 async def test_a_scanimage_that_hangs_is_stopped(sane: FakeSane) -> None:
-    backend = SaneBackend(QuirkBook(), command=["sleep", "60", "#"], timeouts=Timeouts(ask=0.2))
-    backend._command = ("sh", "-c", "sleep 60", "x")
+    hangs = ["sh", "-c", "exec sleep 60", "x"]
+    backend = SaneBackend(QuirkBook(), command=hangs, timeouts=Timeouts(ask=0.2))
     with pytest.raises(ScannerError) as caught:
         await backend.connect("x")
     assert caught.value.code is ErrorCode.TIMEOUT
