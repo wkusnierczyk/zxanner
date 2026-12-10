@@ -6,15 +6,19 @@ import { FakeEventSource, fakeService, refuse } from "./test/service";
 
 describe("the page", () => {
   it("says which version answers", async () => {
-    fakeService({});
+    fakeService({ "GET /devices": { devices: [], problems: {} }, "GET /jobs?limit=20": [] });
     render(<App />);
     expect(await screen.findByText("zxanner 1.2.3")).toBeTruthy();
   });
 
-  it("says when the service is not there", async () => {
+  it("says when the service is not there, and goes on when it is back", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
     vi.stubGlobal("fetch", () => Promise.reject(new TypeError("refused")));
     render(<App />);
     expect((await screen.findByRole("alert")).textContent).toContain("service_unreachable");
+    fakeService({ "GET /devices": { devices: [], problems: {} }, "GET /jobs?limit=20": [] });
+    await vi.advanceTimersByTimeAsync(3500);
+    expect(await screen.findByText("No scanner is known yet.")).toBeTruthy();
   });
 });
 

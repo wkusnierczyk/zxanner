@@ -245,3 +245,256 @@ legend {
   margin: 6px 0;
   padding-left: 20px;
 }
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.tight {
+  gap: 6px;
+}
+.grow {
+  flex: 1;
+}
+.big {
+  min-height: 48px;
+  font-size: 18px;
+  justify-content: center;
+}
+summary {
+  cursor: pointer;
+  color: var(--act);
+  font-size: 14px;
+}
+.options {
+  padding: 12px 0 4px;
+}
+.option {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 8px;
+  align-items: center;
+  font-size: 14px;
+}
+.option > label {
+  grid-column: 1 / -1;
+  color: var(--soft);
+}
+.option input[type="range"] {
+  flex: 1;
+  min-width: 120px;
+}
+.option output {
+  min-width: 3.5em;
+  font-variant-numeric: tabular-nums;
+}
+.fields {
+  display: grid;
+  gap: 12px;
+}
+.dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--soft);
+}
+.dot.idle {
+  background: var(--good);
+}
+.dot.processing {
+  background: var(--beam);
+}
+.dot.stopped,
+.dot.unreachable {
+  background: var(--bad);
+}
+.scan {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+}
+@media (min-width: 900px) {
+  .scan {
+    grid-template-columns: 340px minmax(0, 1fr);
+    /* The results begin beside the scanner and may be taller than both cards on the left. */
+    grid-template-rows: auto auto 1fr;
+  }
+  .scan > .results {
+    grid-column: 2;
+    grid-row: 1 / -1;
+  }
+}
+.glass-frame {
+  overflow: auto;
+  max-height: 78dvh;
+  border-radius: 6px;
+  background: var(--sunk);
+}
+.glass {
+  position: relative;
+  width: min(100%, 62dvh);
+  margin: 0 auto;
+  background: #fbfbf9;
+  color: #5c666c;
+  touch-action: none;
+  cursor: crosshair;
+  user-select: none;
+}
+.glass-frame.close .glass {
+  width: max-content;
+  aspect-ratio: auto !important;
+}
+.glass img {
+  display: block;
+  width: 100%;
+}
+.glass-frame.close .glass img {
+  width: auto;
+}
+.glass > p {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+}
+.region {
+  position: absolute;
+  border: 2px solid #b86d0c;
+  background: rgb(240 166 60 / 14%);
+  cursor: move;
+}
+.region > span {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 0 7px;
+  background: #b86d0c;
+  color: #fff;
+  font-size: 13px;
+}
+.region.draft {
+  border-style: dashed;
+  pointer-events: none;
+}
+.region i {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  border: 3px solid #b86d0c;
+}
+.region .nw {
+  top: -10px;
+  left: -10px;
+  cursor: nwse-resize;
+}
+.region .ne {
+  top: -10px;
+  right: -10px;
+  cursor: nesw-resize;
+}
+.region .sw {
+  bottom: -10px;
+  left: -10px;
+  cursor: nesw-resize;
+}
+.region .se {
+  bottom: -10px;
+  right: -10px;
+  cursor: nwse-resize;
+}
+.strip {
+  list-style: none;
+  margin: 0;
+  padding: 4px;
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+}
+.strip li {
+  border-radius: 8px;
+}
+.strip li.over {
+  outline: 3px solid var(--beam);
+  outline-offset: 3px;
+}
+.thumb {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  padding: 6px;
+  background: var(--sunk);
+}
+.thumb[aria-pressed="true"] {
+  border-color: var(--act);
+  box-shadow: 0 0 0 2px var(--act);
+}
+.thumb img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  min-height: 0;
+  box-shadow: var(--shadow);
+  background: #fff;
+}
+.caption {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13px;
+  padding-top: 4px;
+}
+.caption em {
+  color: var(--beam);
+  font-style: normal;
+}
+.tool {
+  min-height: 30px;
+  min-width: 30px;
+  padding: 0;
+  justify-content: center;
+  border-color: transparent;
+  background: none;
+}
+@media (pointer: coarse) {
+  .tool {
+    min-height: 40px;
+    min-width: 36px;
+  }
+}
+.job {
+  margin: 0;
+  position: relative;
+  overflow: hidden;
+}
+.beam {
+  width: 34px;
+  height: 12px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, transparent, var(--beam), transparent) no-repeat;
+  background-size: 14px 100%;
+  animation: beam 1.4s ease-in-out infinite alternate;
+  outline: 1px solid var(--line);
+}
+@keyframes beam {
+  from {
+    background-position: -6px 0;
+  }
+  to {
+    background-position: 26px 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .beam {
+    animation: none;
+    background-position: center;
+  }
+}
