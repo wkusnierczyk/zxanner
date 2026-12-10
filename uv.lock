@@ -1452,6 +1452,8 @@ name = "zxanner-cli"
 version = "0.3.0.dev0"
 source = { editable = "packages/zxanner-cli" }
 dependencies = [
+    { name = "httpx" },
+    { name = "pydantic" },
     { name = "typer" },
     { name = "zxanner-core" },
     { name = "zxanner-device" },
@@ -1461,6 +1463,8 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
+    { name = "httpx", specifier = ">=0.27" },
+    { name = "pydantic", specifier = ">=2.9" },
     { name = "typer", specifier = ">=0.12" },
     { name = "zxanner-core", editable = "packages/zxanner-core" },
     { name = "zxanner-device", editable = "packages/zxanner-device" },

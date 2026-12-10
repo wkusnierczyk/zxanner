@@ -89,6 +89,18 @@ class Recipe(Model):
 type RecipeChoice = Recipe | str | None
 
 
+def find_recipe(recipes: list[Recipe], reference: str) -> Recipe:
+    """By `name@version`, or the latest by its name alone."""
+    match = _REFERENCE.fullmatch(reference)
+    if match:
+        versions = [r for r in recipes if r.name == match[1]]
+        wanted = int(match[2]) if match[2] else max((r.version for r in versions), default=0)
+        for recipe in versions:
+            if recipe.version == wanted:
+                return recipe
+    raise RecipeError("recipe_not_found", f"there is no recipe {reference!r}")
+
+
 class RecipeBook:
     """The recipes that come with zxanner, and the user's own beside them."""
 
@@ -106,14 +118,7 @@ class RecipeBook:
             return choice
         if choice is None:
             return Recipe(name="original")
-        match = _REFERENCE.fullmatch(choice)
-        if match:
-            versions = [r for r in self.all() if r.name == match[1]]
-            wanted = int(match[2]) if match[2] else max((r.version for r in versions), default=0)
-            for recipe in versions:
-                if recipe.version == wanted:
-                    return recipe
-        raise RecipeError("recipe_not_found", f"there is no recipe {choice!r}")
+        return find_recipe(self.all(), choice)
 
     def save(self, recipe: Recipe) -> Recipe:
         """Stores a recipe as the next version of its name. One that changes nothing is not stored."""

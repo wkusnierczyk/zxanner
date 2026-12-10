@@ -91,6 +91,7 @@ def test_process_and_export_again(fake: Fake, tmp_path: Path) -> None:
     assert (code, err.startswith("document_not_found")) == (1, True)
 
 
+@pytest.mark.here_only
 def test_the_default_destination_and_a_named_one(fake: Fake, data: Path, tmp_path: Path) -> None:
     document = str(scan("scan", fake().address, "--resolution", 75)["document"]["id"])  # type: ignore[index]
     assert Path(zx("export", document)[1].strip()).parent == data / "exports"
@@ -163,6 +164,7 @@ def test_several_regions_on_a_device_that_takes_one(fake: Fake) -> None:
     assert len(found["document"]["pages"]) == 2  # type: ignore[index]
 
 
+@pytest.mark.here_only
 def test_maintenance(fake: Fake, data: Path) -> None:
     scan("scan", fake().address, "--resolution", 75)
     assert "1 page(s), all as stored" in zx("maintenance", "verify")[1]
@@ -179,3 +181,16 @@ def test_maintenance(fake: Fake, data: Path) -> None:
 
 def test_the_command_is_installed() -> None:
     assert Path(sys.executable).with_name("zx").exists()
+
+
+def test_a_destination_on_the_service(fake: Fake, data: Path) -> None:
+    document = str(scan("scan", fake().address, "--resolution", 75)["document"]["id"])  # type: ignore[index]
+    assert Path(zx("export", document, "--to", "exports")[1].strip()).parent == data / "exports"
+
+
+@pytest.mark.here_only
+def test_a_service_that_is_not_there(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("ZXANNER_API", "http://127.0.0.1:9")
+    code, _, err = zx("docs", "list")
+    assert (code, err.startswith("service_unreachable")) == (1, True)
+    assert zx("maintenance", "verify")[0] == 2
