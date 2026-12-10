@@ -22,6 +22,7 @@ from pydantic import ValidationError
 from zxanner_device.backend import DeliveredPage, DeviceDescriptor, DeviceId
 from zxanner_device.capabilities import Capabilities, Model
 
+from zxanner_core.recipe import RecipeChoice
 from zxanner_core.records import Document, DocumentPage, JobRecord, JobState, PageRecord, now
 
 SUFFIXES: Final = {
@@ -242,7 +243,7 @@ class Storage:
         pages: tuple[DocumentPage, ...] = (),
         *,
         name: str = "",
-        recipe: str | None = None,
+        recipe: RecipeChoice = None,
         preset: str | None = None,
     ) -> Document:
         document = Document(id=_new_id(), name=name, pages=pages, recipe=recipe, preset=preset)

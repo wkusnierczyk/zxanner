@@ -102,7 +102,7 @@ def test_the_bytes_are_untouched() -> None:
 def test_wrong_resolution() -> None:
     result = page(png(6000, 6000))
     assert codes(result) == ["delivered_resolution_mismatch"]
-    assert result.warnings[0].delivered == Resolution.square(600)
+    assert result.warnings[0].delivered == {"x": 600, "y": 600}
 
 
 def test_wrong_size() -> None:
