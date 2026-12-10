@@ -1,9 +1,18 @@
 [project]
 name = "zxanner-service"
-version = "0.2.0"
+version = "0.3.0.dev0"
 description = "HTTP service for zxanner"
 requires-python = ">=3.12"
-dependencies = ["zxanner-core", "zxanner-device"]
+# `zxanner-escl` is installed with the service but never imported: backends are found as plugins.
+dependencies = [
+  # From 0.142 on it depends on opentelemetry-api, which D-006 rules out; see D-018.
+  "fastapi>=0.115,<0.142",
+  "pydantic>=2.9",
+  "uvicorn>=0.32",
+  "zxanner-core",
+  "zxanner-device",
+  "zxanner-escl",
+]
 
 [build-system]
 requires = ["hatchling"]
@@ -15,3 +24,4 @@ packages = ["zxanner_service"]
 [tool.uv.sources]
 zxanner-core = { workspace = true }
 zxanner-device = { workspace = true }
+zxanner-escl = { workspace = true }

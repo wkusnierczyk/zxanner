@@ -1,10 +1,10 @@
 [project]
 name = "zxanner-cli"
-version = "0.2.0"
+version = "0.3.0.dev0"
 description = "Command line interface for zxanner"
 requires-python = ">=3.12"
 # `zxanner-escl` is installed with the command but never imported: backends are found as plugins.
-dependencies = ["typer>=0.12", "zxanner-core", "zxanner-device", "zxanner-escl"]
+dependencies = ["typer>=0.12", "zxanner-core", "zxanner-device", "zxanner-escl", "zxanner-service"]
 
 [project.scripts]
 zx = "zxanner_cli.main:main"
@@ -20,3 +20,4 @@ packages = ["zxanner_cli"]
 zxanner-core = { workspace = true }
 zxanner-device = { workspace = true }
 zxanner-escl = { workspace = true }
+zxanner-service = { workspace = true }

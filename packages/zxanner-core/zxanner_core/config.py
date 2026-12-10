@@ -23,6 +23,13 @@ class Config(Model):
     #: Folders exports can go to, by name. The first is the default.
     destinations: dict[str, Path] = Field(default_factory=dict)
     discovery_seconds: float = Field(default=3, gt=0, le=60)
+    #: Where the service listens. Only this machine, unless told otherwise: it asks for no password.
+    host: str = "127.0.0.1"
+    port: int = Field(default=8420, ge=0, le=65535)
+    #: Names the service is reached by, beside addresses, localhost and `.local` names.
+    allowed_hosts: tuple[str, ...] = ()
+    #: How long a job goes on without the client that owns it, so that a page can be reloaded.
+    owner_grace_seconds: float = Field(default=5, ge=0, le=600)
 
     @field_validator("destinations")
     @classmethod

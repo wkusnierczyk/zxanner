@@ -101,6 +101,20 @@ def root(
         raise typer.Exit
 
 
+@app.command()
+def serve(
+    host: Annotated[
+        str | None,
+        typer.Option(help="Where to listen; 0.0.0.0 for the whole network. There is no password."),
+    ] = None,
+    port: Annotated[int | None, typer.Option(help="8420 unless configured.")] = None,
+) -> None:
+    """Run the service, with its API and web page."""
+    from zxanner_service.main import serve as run
+
+    run(_Options.data, host, port)
+
+
 # Devices
 
 

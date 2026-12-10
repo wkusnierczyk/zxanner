@@ -112,6 +112,10 @@ class Runner:
             await self.manager.cancel(running.handle)
         return True
 
+    def end(self, job: JobRecord, state: JobState, detail: str) -> JobRecord:
+        """Ends a job that has not begun."""
+        return self._change(job, state=state, detail=detail)
+
     async def resume(self, job: JobRecord) -> JobRecord:
         """A new job that goes on where a batch stopped, with the sheets still in the feeder."""
         if not job.state.resumable or job.request is None:

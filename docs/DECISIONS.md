@@ -136,6 +136,25 @@ Ghostscript stamp times and versions into the file), embeds an untouched JPEG ma
 two heavy dependencies. What it gives up is ocrmypdf's handling of arbitrary PDFs, which zxanner does not
 need: it makes every page itself. CI checks the PDF/A of every kind of page with veraPDF.
 
+### D-017. The API lives under `/api`
+
+*Date:* 2026-12-10. *Status:* provisional.
+
+The design writes the paths from the root (`/devices`, `/scans`). They are served under `/api`, so that the
+web UI, served by the same service, can have addresses of its own without the two getting in each other's
+way. The service listens on this machine only unless told otherwise, asks for no password (D-006), and
+refuses requests made under a host name it does not know, so that a web page cannot reach it by DNS
+rebinding.
+
+### D-018. FastAPI stays below 0.142
+
+*Date:* 2026-12-10. *Status:* provisional.
+
+Since 0.142 FastAPI depends on `opentelemetry-api`. That package only defines an interface and sends
+nothing by itself, but the rule that no telemetry package appears in a lockfile (D-006) has no exceptions,
+and making one is the owner's decision. The cost is missing FastAPI's later fixes. The alternatives are an
+exception for this one package, or Starlette without FastAPI.
+
 ## Open questions
 
 The design's [open questions](DESIGN.md#open-questions), what answers each, and the default in use
