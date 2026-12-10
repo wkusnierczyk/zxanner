@@ -8,14 +8,20 @@ API. Every limit, option and default comes from the capabilities the device decl
 
 - [Design](docs/DESIGN.md)
 - [Decisions](docs/DECISIONS.md)
+- [Scanning from the web page](docs/GUIDE.md)
 - [Running the service](docs/DEPLOY.md)
 - [Probing a scanner](docs/PROBING.md)
 - [Release notes](release-notes/)
 
-**Status:** 0.3.0 scans, processes and exports from the command line and through an HTTP service. The web UI
-(0.4.0) follows; see [Decisions](docs/DECISIONS.md), D-012. No real scanner has been verified yet.
+![The scan view](docs/images/scan.png)
+
+**Status:** 0.4.0 scans, processes and exports from a web page, the command line and an HTTP service. More
+scanners through SANE (0.5.0) and colour profiles (0.6.0) follow; see [Decisions](docs/DECISIONS.md), D-012.
+No real scanner has been verified yet.
 
 ## Use
+
+`zx serve` runs the service with its web page at `http://localhost:8420`. Or from the command line:
 
 ```sh
 uv run zx devices                                         # scanners on the network

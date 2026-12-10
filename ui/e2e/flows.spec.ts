@@ -36,7 +36,7 @@ for (const scanner of [FLATBED, DUPLEX]) {
     await bench.how("Batch from the feeder");
     await bench.scan("Stack");
     const job = page.getByRole("region", { name: "Job batch" });
-    await expect(job.getByText("paper is jammed in the feeder")).toBeVisible();
+    await expect(job.getByText("paper is jammed in the feeder")).toBeInViewport();
     await expect(bench.pages).toHaveCount(2);
     await bench.hands(scanner, { clear_jam: true });
     await job.getByRole("button", { name: "Go on" }).click();
