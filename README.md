@@ -16,9 +16,9 @@ API. Every limit, option and default comes from the capabilities the device decl
 
 ![The scan view](docs/images/scan.png)
 
-**Status:** 0.5.0 scans, processes and exports from a web page, the command line and an HTTP service, with
-scanners that speak eSCL or that SANE knows. Colour profiles and noise reduction (0.6.0) follow; see
-[Decisions](docs/DECISIONS.md), D-012. No real scanner has been verified yet.
+**Status:** 0.6.0 does everything the [design](docs/DESIGN.md) asks for in software: scanning through eSCL and SANE,
+processing, export, a service, a command line and a web page. It has been built against synthetic scanners only.
+**No real scanner has been verified yet**; that is the next step.
 
 ## Use
 
