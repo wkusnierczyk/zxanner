@@ -8,6 +8,7 @@ API. Every limit, option and default comes from the capabilities the device decl
 
 - [Design](docs/DESIGN.md)
 - [Decisions](docs/DECISIONS.md)
+- [Running the service](docs/DEPLOY.md)
 - [Probing a scanner](docs/PROBING.md)
 - [Release notes](release-notes/)
 

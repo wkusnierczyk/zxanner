@@ -1,0 +1,30 @@
+name: Image
+
+# Builds the container image and tries it, without publishing: that is `release.yml`'s business.
+on:
+  pull_request:
+    paths: ["deploy/**", ".dockerignore", "uv.lock", ".github/workflows/image.yml"]
+  push:
+    branches: [main, "dev-*"]
+
+concurrency:
+  group: image-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  image:
+    name: image
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: docker build -f deploy/Dockerfile -t zxanner .
+      - name: It starts, is healthy, and scans
+        run: deploy/try-image.sh zxanner
+      - name: The compose file is valid
+        run: docker compose -f deploy/compose.yaml config --quiet
+      - name: The scripts are sound
+        run: shellcheck deploy/*.sh tools/checks/*.sh .githooks/*
