@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from typing import Any, ClassVar, Final, Literal
 
 import cv2
@@ -262,6 +263,8 @@ class Extract(Stage):
             return passed_through(raster, "outside_page")
         width = max(round(raster.px(self.width)), 1)
         height = max(round(raster.px(self.height, "y")), 1)
+        if max(width, height) > math.hypot(raster.width, raster.height):
+            return passed_through(raster, "larger_than_page")
         matrix = cv2.getRotationMatrix2D(centre, self.angle, 1.0)
         matrix[0, 2] += (width - 1) / 2 - centre[0]
         matrix[1, 2] += (height - 1) / 2 - centre[1]

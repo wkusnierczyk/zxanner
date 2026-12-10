@@ -8,11 +8,12 @@ with veraPDF.
 from __future__ import annotations
 
 import io
-from collections.abc import Sequence
+import zlib
+from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import datetime
 from functools import lru_cache
-from typing import Final, cast
+from typing import Any, Final, Literal, cast
 
 import numpy as np
 import pikepdf
@@ -45,12 +46,59 @@ def srgb_profile() -> bytes:
     return bytes(data)
 
 
+@dataclass(frozen=True)
+class Packed:
+    """A page as it goes into the file: compressed, and without its pixels."""
+
+    width: int
+    height: int
+    size_mm: tuple[float, float]
+    is_color: bool
+    wide: bool
+    bits: int
+    filter: Literal["jpeg", "fax", "flate"]
+    data: bytes
+    #: Of a fax: whether its black stands for white.
+    inverted: bool = False
+    text: bytes | None = None
+
+
+def pack(page: PdfPage) -> Packed:
+    raster = page.raster
+    inverted = False
+    bits = 8
+    filter: Literal["jpeg", "fax", "flate"]
+    if raster.bilevel:
+        filter, bits = "fax", 1
+        data, inverted = _group4(raster)
+    elif page.jpeg is not None or page.quality is not None:
+        filter = "jpeg"
+        data = page.jpeg if page.jpeg is not None else jpeg_bytes(raster, page.quality or 0)
+    else:
+        filter, pixels = "flate", raster.pixels
+        if pixels.dtype == np.uint16:
+            bits, pixels = 16, pixels.astype(">u2")
+        data = zlib.compress(pixels.tobytes(), 6)
+    return Packed(
+        width=raster.width,
+        height=raster.height,
+        size_mm=raster.size_mm,
+        is_color=raster.is_color,
+        wide=raster.space == "display-p3" and raster.is_color,
+        bits=bits,
+        filter=filter,
+        data=data,
+        inverted=inverted,
+        text=page.text,
+    )
+
+
 def write_pdf(
-    pages: Sequence[PdfPage], *, xmp: bytes, title: str, created: datetime, archival: bool
+    pages: Iterable[PdfPage | Packed], *, xmp: bytes, title: str, created: datetime, archival: bool
 ) -> bytes:
     with pikepdf.new() as pdf:
         for page in pages:
-            _add_page(pdf, page)
+            _add_page(pdf, page if isinstance(page, Packed) else pack(page))
         root = pdf.Root
         root.Metadata = Stream(pdf, xmp, Type=Name.Metadata, Subtype=Name.XML)
         if archival:
@@ -71,9 +119,8 @@ def write_pdf(
         return out.getvalue()
 
 
-def _add_page(pdf: Pdf, page: PdfPage) -> None:
-    raster = page.raster
-    width, height = (side * POINTS_PER_MM for side in raster.size_mm)
+def _add_page(pdf: Pdf, page: Packed) -> None:
+    width, height = (side * POINTS_PER_MM for side in page.size_mm)
     box = Array([0, 0, round(width, 3), round(height, 3)])
     added = pdf.add_blank_page(page_size=(width, height))
     added.obj.MediaBox = box
@@ -101,39 +148,28 @@ def _drop_empty_operators(form: Stream) -> None:
     form.write(pikepdf.unparse_content_stream(kept))
 
 
-def _image(pdf: Pdf, page: PdfPage) -> Stream:
-    raster = page.raster
-    space: pikepdf.Object = Name.DeviceRGB if raster.is_color else Name.DeviceGray
-    if raster.space == "display-p3" and raster.is_color:
+def _image(pdf: Pdf, page: Packed) -> Stream:
+    space: pikepdf.Object = Name.DeviceRGB if page.is_color else Name.DeviceGray
+    if page.wide:
         space = Array([Name.ICCBased, pdf.make_indirect(Stream(pdf, display_p3(), N=3))])
-    common = {
+    entries: dict[str, Any] = {
         "Type": Name.XObject,
         "Subtype": Name.Image,
-        "Width": raster.width,
-        "Height": raster.height,
+        "Width": page.width,
+        "Height": page.height,
         "ColorSpace": space,
-        "BitsPerComponent": 8,
+        "BitsPerComponent": page.bits,
+        "Filter": {
+            "jpeg": Name.DCTDecode,
+            "fax": Name.CCITTFaxDecode,
+            "flate": Name.FlateDecode,
+        }[page.filter],
     }
-    if raster.bilevel:
-        data, inverted = _group4(raster)
-        parameters = Dictionary(K=-1, Columns=raster.width, Rows=raster.height, BlackIs1=inverted)
-        return Stream(
-            pdf,
-            data,
-            Filter=Name.CCITTFaxDecode,
-            DecodeParms=parameters,
-            **(common | {"BitsPerComponent": 1}),
+    if page.filter == "fax":
+        entries["DecodeParms"] = Dictionary(
+            K=-1, Columns=page.width, Rows=page.height, BlackIs1=page.inverted
         )
-    jpeg = page.jpeg
-    if jpeg is None and page.quality is not None:
-        jpeg = jpeg_bytes(raster, page.quality)
-    if jpeg is not None:
-        return Stream(pdf, jpeg, Filter=Name.DCTDecode, **common)
-    pixels = raster.pixels
-    if pixels.dtype == np.uint16:
-        common["BitsPerComponent"] = 16
-        pixels = pixels.astype(">u2")
-    return Stream(pdf, pixels.tobytes(), **common)
+    return Stream(pdf, page.data, **entries)
 
 
 def jpeg_bytes(raster: Raster, quality: int) -> bytes:

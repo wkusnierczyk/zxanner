@@ -124,7 +124,9 @@ class Average(Stage):
     group: ClassVar[str] = "noise"
     needs_detail: ClassVar[bool] = True
     stage: Literal["average"] = "average"
-    pages: tuple[str, ...] = Field(default=(), description="The other scans, by their page ids")
+    pages: tuple[str, ...] = Field(
+        default=(), max_length=31, description="The other scans, by their page ids"
+    )
     tolerance: float = Field(
         default=0.5,
         gt=0,

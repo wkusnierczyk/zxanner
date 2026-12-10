@@ -28,7 +28,7 @@ class PresetInfo(BaseModel):
 class PresetBody(BaseModel):
     """A preset without its name, which is in the address, and its version, which is counted."""
 
-    description: str = ""
+    description: str = Field(default="", max_length=2000)
     intent: Intent
     recipe: RecipeChoice = None
     output: PresetOutput = Field(default_factory=PresetOutput)
@@ -36,8 +36,8 @@ class PresetBody(BaseModel):
 
 
 class RecipeBody(BaseModel):
-    description: str = ""
-    stages: list[AnyStage] = []
+    description: str = Field(default="", max_length=2000)
+    stages: list[AnyStage] = Field(default=[], max_length=50)
 
 
 class StageInfo(BaseModel):

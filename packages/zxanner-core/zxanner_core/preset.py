@@ -33,7 +33,7 @@ from zxanner_device.suggest import format_rank, suggest
 from zxanner_device.validate import Problem, Rejected, Rejection, validate
 
 from zxanner_core.export import OutputSettings
-from zxanner_core.recipe import NAME, RecipeChoice
+from zxanner_core.recipe import NAME, RecipeChoice, reads_back
 
 FormatWish = Literal["lossless", "lossless_preferred", "any"]
 Duplex = Literal["off", "auto", "native", "manual"]
@@ -81,9 +81,9 @@ class PresetOutput(OutputSettings):
 
 
 class Preset(Model):
-    name: str = Field(pattern=f"^{NAME}$")
+    name: str = Field(pattern=f"^{NAME}$", max_length=100)
     version: int = Field(default=1, ge=1)
-    description: str = ""
+    description: str = Field(default="", max_length=2000)
     intent: Intent
     recipe: RecipeChoice = None
     output: PresetOutput = Field(default_factory=PresetOutput)
@@ -332,6 +332,8 @@ class PresetBook:
         text = yaml.safe_dump(
             preset.model_dump(mode="json", exclude_none=True), sort_keys=False, allow_unicode=True
         )
+        if not reads_back(text, preset):
+            raise PresetError("preset_invalid", "the preset holds something that no file can")
         path = self._own / f"{preset.name}.yaml"
         temporary = path.with_suffix(".part")
         temporary.write_text(text, encoding="utf-8")

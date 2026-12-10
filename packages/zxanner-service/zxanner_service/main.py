@@ -17,6 +17,7 @@ from zxanner_core.config import data_folder, load_config
 from zxanner_device.errors import ScannerError
 
 from zxanner_service import __version__, web
+from zxanner_service.bodies import BodyLimit
 from zxanner_service.errors import RESPONSES, install
 from zxanner_service.hosts import HostCheck
 from zxanner_service.routes import book, devices, documents, pages, scans
@@ -81,6 +82,7 @@ def create_app(data: Path | None = None, *, look_around: bool = True) -> FastAPI
     web.install(app)
     install(app)
     config = load_config((data or data_folder()).expanduser())
+    app.add_middleware(BodyLimit)
     app.add_middleware(HostCheck, allowed=config.allowed_hosts)
     return app
 

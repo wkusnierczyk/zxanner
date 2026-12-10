@@ -35,7 +35,7 @@ class Render(BaseModel):
 
     recipe: RecipeChoice = None
     rotate: Literal[0, 90, 180, 270] = 0
-    longest: int | None = None
+    longest: int | None = Field(default=None, ge=16, le=8000)
 
 
 class RenderReport(BaseModel):

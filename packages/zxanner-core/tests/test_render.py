@@ -1,6 +1,8 @@
 import io
+import struct
 import subprocess
 import sys
+import zlib
 from pathlib import Path
 
 import numpy as np
@@ -13,7 +15,8 @@ from zxanner_core.raster import Raster, Undecodable, decode, encode_png
 from zxanner_core.recipe import Recipe, RecipeBook, RecipeError
 from zxanner_core.records import DocumentPage
 from zxanner_core.render import Renderer
-from zxanner_core.stages import STAGES, Outcome, catalogue
+from zxanner_core.stages import STAGES, Context, Outcome, catalogue
+from zxanner_core.stages.geometry import Extract
 from zxanner_core.storage import Storage
 
 
@@ -232,3 +235,37 @@ def test_a_preview_agrees_with_the_export_on_what_takes_detail(
     assert seen == [1240], "the same beginning was made twice"
     assert look(1, enabled=True, width=50, height=50)[0] == ["applied", "applied", "unchanged"]
     assert len(seen) == 2
+
+
+def test_a_small_file_cannot_claim_any_size() -> None:
+    def png(width: int, height: int) -> bytes:
+        def chunk(name: bytes, body: bytes) -> bytes:
+            crc = struct.pack(">I", zlib.crc32(name + body))
+            return struct.pack(">I", len(body)) + name + body + crc
+
+        header = struct.pack(">IIBBBBB", width, height, 1, 0, 0, 0, 0)
+        rows = zlib.compress(bytes(((width + 7) // 8 + 1) * height), 9)
+        return (
+            b"\x89PNG\r\n\x1a\n"
+            + chunk(b"IHDR", header)
+            + chunk(b"IDAT", rows)
+            + chunk(b"IEND", b"")
+        )
+
+    with pytest.raises(Undecodable, match="more than any page"):
+        decode(png(32000, 32000), "image/png", (300, 300))
+    assert decode(png(9921, 14031), "image/png", (1200, 1200)).width == 9921  # A4 at 1200 dpi
+
+
+@pytest.mark.parametrize("mime", ["image/jpeg", "image/png", "application/pdf", ""])
+@pytest.mark.parametrize("data", [b"", b"x", b"\xff\xd8\xff\xd9", b"%PDF-1.4"])
+def test_what_is_no_image_is_undecodable(data: bytes, mime: str) -> None:
+    with pytest.raises(Undecodable):
+        decode(data, mime, (300, 300))
+
+
+def test_a_cut_out_is_no_larger_than_the_page(storage: Storage) -> None:
+    raster = Raster(np.zeros((300, 200), np.uint8), (100, 100))
+    stage = Extract(x=25, y=38, width=5000, height=5000)
+    result = stage.apply(raster, Context())
+    assert (result.code, result.raster) == ("larger_than_page", raster)

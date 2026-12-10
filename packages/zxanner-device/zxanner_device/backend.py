@@ -91,7 +91,7 @@ class ScanRequest(Model):
     bits: int | None = None
     resolution: Resolution
     format: str
-    regions: tuple[Region, ...] = ()
+    regions: tuple[Region, ...] = Field(default=(), max_length=32)
     adjustments: dict[str, OptionValue] = Field(default_factory=dict)
     extras: dict[str, OptionValue] = Field(default_factory=dict)
 

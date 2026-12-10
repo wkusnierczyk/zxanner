@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Final
 
 from zxanner_core import tesseract
+from zxanner_core.files import replace_file
 from zxanner_core.raster import Raster, encode_png
 
 #: Two-letter codes, as people write them, and Tesseract's own names. Its names are taken as well.
@@ -45,9 +46,7 @@ def text_layer(raster: Raster, languages: tuple[str, ...], cache: Path | None = 
         return path.read_bytes()
     data = tesseract.run(image, *_arguments(raster, languages), "-c", "textonly_pdf=1", "pdf")
     if path:
-        temporary = path.with_suffix(".part")
-        temporary.write_bytes(data)
-        temporary.replace(path)
+        replace_file(path, data)
     return data
 
 

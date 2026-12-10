@@ -4,14 +4,13 @@ from __future__ import annotations
 
 import hashlib
 import json
-import os
-import tempfile
 import threading
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Final
 
-from zxanner_core.raster import Raster, decode, encode_png
+from zxanner_core.files import replace_file
+from zxanner_core.raster import Raster, Undecodable, decode, encode_png
 from zxanner_core.recipe import Recipe
 from zxanner_core.records import PageRecord
 from zxanner_core.stages import Context, Outcome, StageReport
@@ -91,7 +90,10 @@ class Renderer:
         return Rendered(turn(result, rotate), tuple(reports), untouched and not rotate, digest)
 
     def _master(self, page: PageRecord) -> Raster:
-        return decode(self.storage.master(page), page.mime, page_dpi(page))
+        try:
+            return decode(self.storage.master(page), page.mime, page_dpi(page))
+        except Undecodable as error:
+            raise Undecodable(f"page {page.id} cannot be shown: {error}") from error
 
     def _proxy(
         self, page: PageRecord, recipe: Recipe, longest: int
@@ -142,9 +144,9 @@ class Renderer:
             stored = json.loads(notes.read_text(encoding="utf-8"))
             return image, tuple(StageReport.model_validate(r) for r in stored)
         rendered = self.render(page, recipe, rotate=rotate, longest=longest)
-        _store(image, encode_png(rendered.raster))
+        replace_file(image, encode_png(rendered.raster))
         reports = [report.model_dump(mode="json") for report in rendered.reports]
-        _store(notes, json.dumps(reports).encode())
+        replace_file(notes, json.dumps(reports).encode())
         return image, rendered.reports
 
 
@@ -157,10 +159,3 @@ def page_dpi(page: PageRecord) -> tuple[float, float]:
         if warning.code == "delivered_resolution_mismatch" and isinstance(warning.delivered, dict):
             return float(warning.delivered["x"]), float(warning.delivered["y"])
     return float(page.request.resolution.x), float(page.request.resolution.y)
-
-
-def _store(path: Path, data: bytes) -> None:
-    handle, temporary = tempfile.mkstemp(dir=path.parent, suffix=".part")
-    with os.fdopen(handle, "wb") as file:
-        file.write(data)
-    Path(temporary).replace(path)

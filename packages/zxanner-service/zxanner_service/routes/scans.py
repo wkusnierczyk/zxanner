@@ -7,7 +7,7 @@ from collections.abc import AsyncGenerator
 from contextlib import aclosing
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Header, Query
+from fastapi import APIRouter, Header, HTTPException, Query
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field, model_validator
 from zxanner_core.preset import Preset, Resolved, Unresolvable, resolve
@@ -22,6 +22,9 @@ from zxanner_service.errors import PresetRefused
 from zxanner_service.state import Shared
 
 router = APIRouter(tags=["scans"])
+
+#: That one request can become: regions, where a device takes one at a time, by passes.
+MOST_JOBS = 64
 
 WorkflowName = Literal[
     "scan", "preview", "batch", "duplex", "manual_duplex", "photo_split", "multi_pass"
@@ -93,6 +96,8 @@ async def scan(body: Scan, state: Shared) -> Accepted:
     assert request is not None
     requests = [require(r, capabilities).request for r in split_jobs(request, capabilities)]
     requests = [each for each in requests for _ in range(body.passes)]
+    if len(requests) > MOST_JOBS:
+        raise HTTPException(422, f"that would be {len(requests)} jobs; {MOST_JOBS} go at once")
     if workflow is None:
         source = capabilities.source(request.source)
         assert source is not None  # it has just been validated
