@@ -16,6 +16,7 @@ from zxanner_core import maintenance
 from zxanner_core.config import ConfigError, data_folder
 from zxanner_core.export import OutputSettings
 from zxanner_core.preset import PresetError, PresetOutput, Unresolvable
+from zxanner_core.raster import Undecodable
 from zxanner_core.recipe import RecipeChoice, RecipeError
 from zxanner_core.records import PageRecord
 from zxanner_core.storage import Storage, StorageError
@@ -747,7 +748,7 @@ def _run(action: Callable[[Session], Awaitable[None]], *, quiet: bool = False) -
     except ScannerError as error:
         _report(error.code.value, error.detail, quiet)
         raise typer.Exit(Exit.DEVICE) from None
-    except (StorageError, RecipeError, PresetError) as error:
+    except (StorageError, RecipeError, PresetError, Undecodable) as error:
         _report(error.code, str(error), quiet)
         raise typer.Exit(Exit.IMPOSSIBLE) from None
     except ConfigError as error:

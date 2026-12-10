@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import io
+import warnings
 from dataclasses import dataclass, replace
 from typing import Any, Final, Literal, cast
 
@@ -11,13 +12,16 @@ import numpy as np
 import pikepdf
 from numpy.typing import NDArray
 from PIL import Image
+from zxanner_device.imageinfo import read_info
 
 # OpenCV's answers do not depend on its thread count, but pinning it and leaving the GPU out removes
 # two things that could ever make them.
 cv2.setNumThreads(4)
 cv2.ocl.setUseOpenCL(False)
-# A page at 1200 dpi is over the limit Pillow sets against decompression bombs.
-Image.MAX_IMAGE_PIXELS = None
+#: More than A3 at 1200 dpi. A small file can claim any size, and the pixels take three bytes each.
+MOST_PIXELS: Final = 400_000_000
+Image.MAX_IMAGE_PIXELS = MOST_PIXELS // 2  # Pillow warns from here, and refuses twice as much
+warnings.filterwarnings("ignore", category=Image.DecompressionBombWarning)
 
 type Pixels = NDArray[Any]
 type ColorSpace = Literal["device", "srgb", "display-p3"]
@@ -27,6 +31,8 @@ MM_PER_INCH: Final = 25.4
 
 class Undecodable(Exception):
     """A master that cannot be turned into pixels."""
+
+    code: Final = "page_undecodable"
 
 
 @dataclass(frozen=True, eq=False)
@@ -89,8 +95,13 @@ class Raster:
 
 def decode(data: bytes, mime: str, dpi: tuple[float, float]) -> Raster:
     """`dpi` is what the page was scanned at; a file's own word for it is often wrong."""
+    if not data:
+        raise Undecodable("nothing was delivered")
     if mime == "application/pdf":
         return _decode_pdf(data, dpi)
+    info = read_info(data)
+    if info:
+        _check_size(info.width or 0, info.height or 0)
     pixels = _decode_image(data)
     if pixels is None:
         raise Undecodable(f"{mime} data that cannot be read")
@@ -125,6 +136,11 @@ def to_pil(raster: Raster) -> Image.Image:
     return image.convert("1", dither=Image.Dither.NONE) if raster.bilevel else image
 
 
+def _check_size(width: int, height: int) -> None:
+    if width * height > MOST_PIXELS:
+        raise Undecodable(f"{width} x {height} pixels are more than any page has")
+
+
 def _raster(pixels: Pixels, dpi: tuple[float, float]) -> Raster:
     if pixels.ndim == 3 and pixels.shape[2] == 4:
         pixels = pixels[:, :, :3]
@@ -139,7 +155,10 @@ def _raster(pixels: Pixels, dpi: tuple[float, float]) -> Raster:
 
 
 def _decode_image(data: bytes) -> Pixels | None:
-    pixels = cv2.imdecode(np.frombuffer(data, np.uint8), cv2.IMREAD_UNCHANGED)
+    try:
+        pixels = cv2.imdecode(np.frombuffer(data, np.uint8), cv2.IMREAD_UNCHANGED)
+    except cv2.error:
+        return None
     if pixels is not None and pixels.dtype in (np.uint8, np.uint16):
         if pixels.ndim == 3 and pixels.shape[2] >= 3:
             return pixels[:, :, 2::-1]  # OpenCV keeps blue first
@@ -147,7 +166,7 @@ def _decode_image(data: bytes) -> Pixels | None:
     try:  # what OpenCV does not read, 1-bit TIFF for one
         with Image.open(io.BytesIO(data)) as image:
             return np.asarray(image.convert("L" if image.mode in ("1", "L") else "RGB"))
-    except OSError:
+    except (OSError, ValueError, Image.DecompressionBombError):
         return None
 
 
@@ -157,9 +176,17 @@ def _decode_pdf(data: bytes, dpi: tuple[float, float]) -> Raster:
             images = [i for page in pdf.pages for i in page.get_images().values()]
             if len(images) != 1:
                 raise Undecodable(f"a PDF with {len(images)} images, not the one a scan has")
-            image = pikepdf.PdfImage(cast(pikepdf.Stream, images[0])).as_pil_image()
+            found = pikepdf.PdfImage(cast(pikepdf.Stream, images[0]))
+            _check_size(found.width, found.height)
+            image = found.as_pil_image()
             pixels = np.asarray(image.convert("L" if image.mode in ("1", "L") else "RGB"))
-    except (pikepdf.PdfError, pikepdf.UnsupportedImageTypeError, OSError) as error:
+    except (
+        pikepdf.PdfError,
+        pikepdf.UnsupportedImageTypeError,
+        OSError,
+        ValueError,
+        Image.DecompressionBombError,
+    ) as error:
         raise Undecodable(f"a PDF that cannot be read: {error}") from error
     return _raster(pixels, dpi)
 

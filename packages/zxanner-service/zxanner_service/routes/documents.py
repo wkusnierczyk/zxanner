@@ -24,11 +24,13 @@ router = APIRouter(tags=["documents"])
 
 #: Finished exports kept for download. Older ones go when a new one is made.
 KEPT_EXPORTS = 20
+#: In a document, as one request may give them. Scans add to it without this limit.
+MOST_PAGES = 5000
 
 
 class NewDocument(BaseModel):
     name: str = Field(default="", max_length=200)
-    pages: list[DocumentPage] = []
+    pages: list[DocumentPage] = Field(default=[], max_length=MOST_PAGES)
     recipe: RecipeChoice = None
     preset: str | None = None
     duplex: bool = Field(
@@ -45,7 +47,7 @@ class DocumentChange(BaseModel):
 
     revision: int
     name: str | None = Field(default=None, max_length=200)
-    pages: list[DocumentPage] | None = None
+    pages: list[DocumentPage] | None = Field(default=None, max_length=MOST_PAGES)
     recipe: RecipeChoice = None
 
 

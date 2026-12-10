@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import os
 import secrets
 import shutil
@@ -34,6 +35,8 @@ from zxanner_core.records import (
     PageRecord,
     now,
 )
+
+log = logging.getLogger(__name__)
 
 SUFFIXES: Final = {
     "image/jpeg": ".jpg",
@@ -146,7 +149,7 @@ class Storage:
 
     def devices(self) -> list[DeviceDescriptor]:
         rows = self._all("SELECT body FROM devices ORDER BY id")
-        return [DeviceDescriptor.model_validate_json(body) for (body,) in rows]
+        return _readable(DeviceDescriptor, rows)
 
     def capabilities(self, device: DeviceId) -> Capabilities:
         path = self.device_folder(device) / "capabilities.json"
@@ -212,7 +215,7 @@ class Storage:
             rows = self._all(query.format(""))
         else:
             rows = self._all(query.format("WHERE job = ?"), job)
-        return [PageRecord.model_validate_json(body) for (body,) in rows]
+        return _readable(PageRecord, rows)
 
     def master(self, page: PageRecord) -> bytes:
         """The master's bytes, checked against the hash taken when it was stored."""
@@ -241,7 +244,7 @@ class Storage:
     def jobs(self, limit: int = 100) -> list[JobRecord]:
         """The latest first."""
         rows = self._all("SELECT body FROM jobs ORDER BY created DESC, id LIMIT ?", limit)
-        return [JobRecord.model_validate_json(body) for (body,) in rows]
+        return _readable(JobRecord, rows)
 
     def close_interrupted_jobs(self) -> list[JobRecord]:
         """Jobs left running by a process that is gone. To be called before any new one starts."""
@@ -294,7 +297,7 @@ class Storage:
     def documents(self) -> list[Document]:
         """The last changed first."""
         rows = self._all("SELECT body FROM documents ORDER BY modified DESC, id")
-        return [Document.model_validate_json(body) for (body,) in rows]
+        return _readable(Document, rows)
 
     def update_document(self, document: Document) -> Document:
         """Stores a changed document. It must be a change of the latest revision."""
@@ -406,6 +409,16 @@ class Storage:
     def _all(self, query: str, *values: Any) -> list[tuple[Any, ...]]:
         with self._lock:
             return self._index.execute(query, values).fetchall()
+
+
+def _readable[M: Model](model: type[M], rows: list[tuple[Any, ...]]) -> list[M]:
+    found = []
+    for (body,) in rows:
+        try:
+            found.append(model.model_validate_json(body))
+        except ValidationError as error:
+            log.error("left out of a list, since it cannot be read: %s: %.200s", error, body)
+    return found
 
 
 def new_id() -> str:

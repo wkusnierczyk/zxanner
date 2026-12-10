@@ -25,9 +25,13 @@ FEEDER_DUPLEX: Final = "feeder_duplex"
 
 
 class Model(BaseModel):
-    """Base of the device layer's models: immutable, and strict about unknown fields."""
+    """Base of the device layer's models: immutable, and strict about unknown fields.
 
-    model_config = ConfigDict(frozen=True, extra="forbid")
+    Every number is one: JSON has no word for infinity or for what is not a number, so a model that held
+    one could be written and never read again.
+    """
+
+    model_config = ConfigDict(frozen=True, extra="forbid", allow_inf_nan=False)
 
 
 class ColorMode(StrEnum):

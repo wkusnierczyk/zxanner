@@ -1,7 +1,10 @@
+import errno
 import io
 import subprocess
 import sys
+import weakref
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 import pikepdf
@@ -18,9 +21,11 @@ from zxanner_core.export import (
     file_stem,
     write_export,
 )
-from zxanner_core.raster import decode
+from zxanner_core.maintenance import clear_derived
+from zxanner_core.raster import Raster, Undecodable, decode
 from zxanner_core.recipe import RecipeBook
 from zxanner_core.records import Document, DocumentPage
+from zxanner_core.render import Rendered
 from zxanner_core.storage import Storage
 
 needs_tesseract = pytest.mark.skipif(
@@ -81,7 +86,10 @@ def test_black_and_white_is_lossless_and_small(storage: Storage) -> None:
     assert "jpeg_compressed" not in codes(result)
     page = result.files[0].data
     raster = decode(page, "application/pdf", (150, 150))
-    expected = Exporter(storage, RecipeBook())._page(document, document.pages[0]).rendered.raster
+    record = storage.page(document.pages[0].page)
+    book = RecipeBook()
+    recipe = book.get("document-bw")
+    expected = Exporter(storage, book).renderer.render(record, recipe).raster
     assert np.array_equal(raster.pixels, expected.pixels)
     assert len(page) < 60_000
 
@@ -235,3 +243,69 @@ def test_writing_never_replaces_a_file(storage: Storage, tmp_path: Path) -> None
     names = [write_export(result, out)[0].name for _ in range(3)]
     assert names == ["Lease.pdf", "Lease (2).pdf", "Lease (3).pdf"]
     assert sorted(p.name for p in out.iterdir()) == sorted(names)
+
+
+def test_a_long_document_does_not_stay_in_memory(
+    storage: Storage, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    document = make(storage, *(text_page(lines=n) for n in range(1, 13)))
+    exporter = Exporter(storage, RecipeBook())
+    alive: weakref.WeakSet[Raster] = weakref.WeakSet()
+    most = 0
+    render = exporter.renderer.render
+
+    def counted(*args: Any, **more: Any) -> Rendered:
+        nonlocal most
+        rendered = render(*args, **more)
+        alive.add(rendered.raster)
+        most = max(most, len(alive))
+        return rendered
+
+    monkeypatch.setattr(exporter.renderer, "render", counted)
+    for format in ("pdf", "pdfa", "tiff", "png", "jpeg"):
+        result = exporter.export(document, OutputSettings.model_validate({"format": format}))
+        assert result.files
+    assert most <= 6  # four at work, and those on their way out
+
+
+@needs_tesseract
+def test_pages_that_look_the_same_are_read_at_once(storage: Storage) -> None:
+    blank = Image.new("RGB", (620, 877), (250, 250, 248))
+    pages = []
+    for number in range(8):
+        blank.putpixel((number, 0), (249, 250, 248))  # alike only once they are black and white
+        pages.append(blank.copy())
+    document = make(storage, *pages, recipe="document-bw")
+    for _ in range(3):
+        clear_derived(storage)
+        assert export(storage, document, ocr=["en"]).files
+
+
+def test_a_folder_without_hard_links(
+    storage: Storage, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def refused(self: Path, target: Path) -> None:
+        raise OSError(errno.ENOTSUP, "Operation not supported")
+
+    monkeypatch.setattr(Path, "hardlink_to", refused)
+    result = export(storage, make(storage, text_page(lines=1)))
+    names = [write_export(result, tmp_path / "share")[0].name for _ in range(2)]
+    assert names == ["Lease.pdf", "Lease (2).pdf"]
+    assert sorted(p.name for p in (tmp_path / "share").iterdir()) == sorted(names)
+
+
+def test_a_page_that_cannot_be_read_is_named(storage: Storage) -> None:
+    broken = add_page(storage, data=b"not an image", mime="image/jpeg").id
+    document = storage.create_document((DocumentPage(page=broken),))
+    with pytest.raises(Undecodable, match=broken):
+        export(storage, document)
+
+
+def test_each_page_of_a_tiff_is_what_it_is(storage: Storage) -> None:
+    one, two = (add_page(storage, text_page(), dpi=150).id for _ in range(2))
+    entries = (DocumentPage(page=one), DocumentPage(page=two, recipe="document-bw"))
+    (file,) = export(storage, storage.create_document(entries), format="tiff").files
+    with Image.open(io.BytesIO(file.data)) as image:
+        assert image.mode == "RGB"
+        image.seek(1)
+        assert (image.mode, image.info["compression"]) == ("1", "group4")

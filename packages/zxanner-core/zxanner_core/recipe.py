@@ -9,6 +9,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+from functools import lru_cache
 from pathlib import Path
 from typing import Annotated, Any, Final
 
@@ -68,10 +69,10 @@ type AnyStage = Annotated[
 
 
 class Recipe(Model):
-    name: str = Field(default="unnamed", pattern=f"^{NAME}$")
+    name: str = Field(default="unnamed", pattern=f"^{NAME}$", max_length=100)
     version: int = Field(default=1, ge=1)
-    description: str = ""
-    stages: tuple[AnyStage, ...] = ()
+    description: str = Field(default="", max_length=2000)
+    stages: tuple[AnyStage, ...] = Field(default=(), max_length=50)
 
     @property
     def reference(self) -> str:
@@ -134,6 +135,8 @@ class RecipeBook:
             recipe = recipe.model_copy(update={"version": 1})
         self._own.mkdir(parents=True, exist_ok=True)
         text = yaml.safe_dump(recipe.model_dump(mode="json"), sort_keys=False, allow_unicode=True)
+        if not reads_back(text, recipe):
+            raise RecipeError("recipe_invalid", "the recipe holds something that no file can")
         try:
             with (self._own / f"{recipe.reference}.yaml").open("x", encoding="utf-8") as file:
                 file.write(text)
@@ -142,7 +145,22 @@ class RecipeBook:
         return recipe
 
 
+def reads_back(text: str, model: Model) -> bool:
+    """Whether a file with this text gives the same again. One that does not would spoil every list."""
+    try:
+        return type(model).model_validate(yaml.safe_load(text.encode().decode())) == model
+    except (yaml.YAMLError, ValidationError, UnicodeError):
+        return False
+
+
 def load_recipe(path: Path) -> Recipe:
+    stat = path.stat()
+    return _load(path, stat.st_mtime_ns, stat.st_size)
+
+
+@lru_cache(maxsize=1024)
+def _load(path: Path, changed: int, size: int) -> Recipe:
+    """Read once for each state of the file, since any use of a recipe by name looks at them all."""
     try:
         recipe = Recipe.model_validate(yaml.safe_load(path.read_text(encoding="utf-8")))
     except (yaml.YAMLError, ValidationError) as error:

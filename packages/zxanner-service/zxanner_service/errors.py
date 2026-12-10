@@ -11,6 +11,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from starlette.exceptions import HTTPException
 from zxanner_core.preset import PresetError, Unresolvable
+from zxanner_core.raster import Undecodable
 from zxanner_core.recipe import RecipeError
 from zxanner_core.storage import Conflict, NotFound, StorageError, Unusable
 from zxanner_core.workflows import DuplexCountMismatch
@@ -111,7 +112,7 @@ def describe(error: Exception) -> tuple[int, ErrorEnvelope]:
             return _coded(HTTPStatus.NOT_FOUND, "not_found", error)
         case Conflict():
             return _coded(HTTPStatus.CONFLICT, "conflict", error)
-        case StorageError() | RecipeError() | PresetError():
+        case StorageError() | RecipeError() | PresetError() | Undecodable():
             if error.code.endswith("_not_found"):
                 return _coded(HTTPStatus.NOT_FOUND, "not_found", error)
             return _coded(HTTPStatus.CONFLICT, "impossible", error)
@@ -129,7 +130,7 @@ def describe(error: Exception) -> tuple[int, ErrorEnvelope]:
 
 
 def _coded(
-    status: HTTPStatus, kind: Kind, error: StorageError | RecipeError | PresetError
+    status: HTTPStatus, kind: Kind, error: StorageError | RecipeError | PresetError | Undecodable
 ) -> tuple[int, ErrorEnvelope]:
     return status, ErrorEnvelope(kind=kind, code=error.code, detail=str(error))
 
@@ -166,6 +167,7 @@ def install(app: FastAPI) -> None:
         Busy,
         ScannerError,
         StorageError,
+        Undecodable,
         RecipeError,
         PresetError,
         RequestValidationError,

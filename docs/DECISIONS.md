@@ -245,6 +245,29 @@ backend, and nothing may depend on it. It is also in the log, which stays on the
 cannot be written to, less than 200 MB left. The events of a job end for every job that has ended, also one that a
 crash or another process closed, if need be with its last state alone.
 
+### D-025. Everything that comes in has an end
+
+*Date:* 2026-12-10. *Status:* provisional.
+
+There are no accounts (D-006), so whoever reaches the service can ask it for anything; a mistake or a hostile page
+must not be able to use up the machine or spoil what is stored. The contract gains these limits, all far above any
+real use:
+
+| What | Limit |
+|---|---|
+| A request's body | 4 MB, else 413 `too_large` |
+| An image | 400 million pixels, more than A3 at 1200 dpi, else `page_undecodable` |
+| Pages in one request; stages in a recipe; regions in a scan | 5000; 50; 32 |
+| Jobs that one request becomes | 64 |
+| What *Extract* cuts out | The page's diagonal, else it does nothing and says `larger_than_page` |
+
+Numbers are numbers: `NaN` and infinity are refused, since JSON cannot hold them and what contained one could
+never be read again. Recipes and presets are stored only if the file gives the same back. A stored record that
+cannot be read is left out of lists and named in the log.
+
+An export renders and packs a few pages at a time, fewer the larger they are, so its memory depends on the size of
+a page and not on their number. Each page of a TIFF has the compression and the profile that suit it.
+
 ## Open questions
 
 The design's [open questions](DESIGN.md#open-questions), what answers each, and the default in use

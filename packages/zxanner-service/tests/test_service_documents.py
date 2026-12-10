@@ -1,8 +1,11 @@
+import contextlib
 import io
 import json
+import sqlite3
 from pathlib import Path
 from typing import Any
 
+import httpx
 import pikepdf
 import pytest
 from fake_scanner import Faults, photo_sheet, text_sheet
@@ -210,3 +213,51 @@ def test_passes_are_combined(service: Service, fake: Fake) -> None:
     assert (again.status_code, again.json()["code"]) == (409, "passes_differ")
     too_many = service.scan(device, passes=99)
     assert too_many.json()["code"] == "invalid_request"
+
+
+@pytest.mark.parametrize("number", ["NaN", "Infinity", "-Infinity"])
+def test_what_json_has_no_word_for_is_refused(service: Service, number: str) -> None:
+    stage = f'{{"stage": "extract", "x": {number}}}'
+    body = f'{{"name": "x", "recipe": {{"name": "a", "stages": [{stage}]}}}}'
+    headers = {"Content-Type": "application/json"}
+    refused = service.http.post("/documents", content=body, headers=headers)
+    assert (refused.status_code, refused.json()["code"]) == (422, "invalid_request")
+    assert service.http.get("/documents").json() == []
+
+
+def test_a_document_that_cannot_be_read_does_not_hide_the_others(service: Service) -> None:
+    good = service.http.post("/documents", json={"name": "good"}).json()["id"]
+    bad = service.http.post("/documents", json={"name": "bad"}).json()["id"]
+    with sqlite3.connect(service.data / "zxanner.sqlite") as index:
+        index.execute("UPDATE documents SET body = '{}' WHERE id = ?", (bad,))
+    assert [d["id"] for d in service.http.get("/documents").json()] == [good]
+
+
+def test_a_text_that_no_file_can_hold_is_not_stored(service: Service) -> None:
+    body = b'{"description": "\\ud800", "stages": []}'
+    headers = {"Content-Type": "application/json"}
+    refused = service.http.put("/recipes/odd", content=body, headers=headers)
+    assert 400 <= refused.status_code < 500
+    assert service.http.get("/recipes").status_code == 200
+    assert "odd" not in {r["name"] for r in service.http.get("/recipes").json()}
+
+
+def test_a_request_has_a_size(service: Service) -> None:
+    large = b" " * 5_000_000
+    headers = {"Content-Type": "application/json"}
+    stated = service.http.post("/documents", content=large, headers=headers)
+    assert (stated.status_code, stated.json()["code"]) == (413, "too_large")
+    parts = (large[i : i + 65536] for i in range(0, len(large), 65536))
+    with contextlib.suppress(httpx.WriteError):  # it may hang up before all has been sent
+        assert service.http.post("/documents", content=parts, headers=headers).status_code == 413
+    small = iter([b'{"name": ', b'"in parts"}'])
+    assert service.http.post("/documents", content=small, headers=headers).status_code == 201
+
+
+def test_one_request_makes_a_bounded_number_of_jobs(service: Service, fake: Fake) -> None:
+    device = service.connect(fake())
+    region = {"x": 0, "y": 0, "width": 50, "height": 50}
+    request = service.request(device, regions=[region] * 30)
+    refused = service.scan(device, request=request, passes=16)
+    assert refused.status_code == 422
+    assert service.http.get("/jobs").json() == []
