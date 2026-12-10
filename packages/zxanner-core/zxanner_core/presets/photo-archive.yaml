@@ -1,0 +1,9 @@
+version: 1
+description: Photos on the glass, with everything the scanner gives.
+intent:
+  source: [flatbed]
+  color: color
+  resolution: { target: 600, tolerance: [300, 1200] }
+  format: lossless_preferred
+recipe: photo@1
+output: { format: tiff }
