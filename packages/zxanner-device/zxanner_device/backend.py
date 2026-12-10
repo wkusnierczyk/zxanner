@@ -8,7 +8,7 @@ from collections.abc import AsyncGenerator
 from enum import StrEnum
 from typing import TYPE_CHECKING, Annotated, Any, ClassVar, Protocol, runtime_checkable
 
-from pydantic import Field, computed_field
+from pydantic import Field, computed_field, model_validator
 
 from zxanner_device.capabilities import Capabilities, ColorMode, Model, Region, Resolution
 from zxanner_device.options import OptionValue
@@ -39,6 +39,12 @@ class DeviceDescriptor(Model):
     uuid: str = ""
     address: str = ""
     name: str = ""
+
+    @model_validator(mode="before")
+    @classmethod
+    def _without_its_id(cls, data: Any) -> Any:
+        """The id is derived, so one that was written out is not read back but worked out again."""
+        return {k: v for k, v in data.items() if k != "id"} if isinstance(data, dict) else data
 
     @computed_field  # type: ignore[prop-decorator]
     @property

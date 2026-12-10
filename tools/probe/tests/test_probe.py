@@ -117,7 +117,7 @@ def test_a_device_busy_after_a_job(
 ) -> None:
     from zxanner_probe import probe as module
 
-    monkeypatch.setattr(module.Options, "busy_limit", 0.5)
+    monkeypatch.setattr(module, "BUSY_LIMIT", 0.5)
     scanner = fake("synthetic/flatbed-jpeg-only", faults=Faults(keep_job=True))
     assert probe(scanner, tmp_path, "--limit", 0) == 0
     (quirk,) = load_file(tmp_path / "devices/quirks/acme/one.candidate").quirks

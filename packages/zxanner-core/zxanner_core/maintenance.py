@@ -1,0 +1,51 @@
+"""What removes things. Nothing calls this by itself: only a person's explicit command does."""
+
+from __future__ import annotations
+
+from zxanner_core.storage import NotFound, Storage, StorageError
+
+
+class InUse(StorageError):
+    def __init__(self, page: str, documents: list[str]) -> None:
+        super().__init__("page_in_use", f"{page} is in {', '.join(documents)}")
+
+
+def delete_master(storage: Storage, page: str) -> None:
+    """Deletes a page for good. One that a document still holds is refused."""
+    record = storage.page(page)
+    holders = [d.id for d in storage.documents() if any(p.page == page for p in d.pages)]
+    if holders:
+        raise InUse(page, holders)
+    masters = storage.root / "masters"
+    # The record first: a master without one is litter, a record without its master is a lie.
+    (masters / f"{record.id}.json").unlink(missing_ok=True)
+    (masters / record.file).unlink(missing_ok=True)
+    with storage._lock, storage._index:
+        storage._index.execute("DELETE FROM pages WHERE id = ?", (record.id,))
+
+
+def unused_pages(storage: Storage) -> list[str]:
+    """Pages that no document holds."""
+    used = {p.page for d in storage.documents() for p in d.pages}
+    return [page.id for page in storage.pages() if page.id not in used]
+
+
+def clear_derived(storage: Storage) -> int:
+    """Empties the cache of rendered pages, which are made again when needed. Returns the bytes."""
+    freed = 0
+    for path in (storage.root / "derived").iterdir():
+        if path.is_file():
+            freed += path.stat().st_size
+            path.unlink()
+    return freed
+
+
+def verify(storage: Storage) -> list[str]:
+    """The pages whose master is missing or is no longer what was stored."""
+    damaged = []
+    for page in storage.pages():
+        try:
+            storage.master(page)
+        except (NotFound, StorageError) as error:
+            damaged.append(str(error))
+    return damaged
