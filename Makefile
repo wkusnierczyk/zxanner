@@ -1,4 +1,4 @@
-.PHONY: setup check lint fmt types structure test version hooks
+.PHONY: setup check lint fmt types structure test version bench hooks
 
 setup: ## install the workspace and the git hooks
 	uv sync --all-packages
@@ -27,6 +27,9 @@ test:
 
 version: ## print the version
 	@uv run python tools/version.py
+
+bench: ## measure the pipeline on the reference set, and write bench/results/
+	uv run python -m bench.measure --check
 
 hooks:
 	.githooks/install
