@@ -1,6 +1,6 @@
 [project]
 name = "zxanner-cli"
-version = "0.1.0.dev0"
+version = "0.1.0"
 description = "Command line interface for zxanner"
 requires-python = ">=3.12"
 # `zxanner-escl` is installed with the command but never imported: backends are found as plugins.
