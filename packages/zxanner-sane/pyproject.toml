@@ -1,6 +1,6 @@
 [project]
 name = "zxanner-sane"
-version = "0.5.0"
+version = "0.6.0"
 description = "SANE scanner backend for zxanner"
 requires-python = ">=3.12"
 dependencies = ["pydantic>=2.9", "zxanner-device"]
