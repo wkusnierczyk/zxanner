@@ -126,6 +126,16 @@ with the vendor names, the dependency allowlists and the forbidden packages. It 
 entry point, so a new backend is checked without being listed anywhere, which is what the zero-diff gate
 of phase 5 needs; import-linter would want each one named in its contracts.
 
+### D-016. Tesseract directly, and PDF/A without Ghostscript
+
+*Date:* 2026-12-10. *Status:* provisional.
+
+The design names ocrmypdf. zxanner asks Tesseract for a text-only page and lays it over the image
+itself, and writes PDF/A-2b itself. That keeps the output a pure function of the document (ocrmypdf and
+Ghostscript stamp times and versions into the file), embeds an untouched JPEG master as it is, and drops
+two heavy dependencies. What it gives up is ocrmypdf's handling of arbitrary PDFs, which zxanner does not
+need: it makes every page itself. CI checks the PDF/A of every kind of page with veraPDF.
+
 ## Open questions
 
 The design's [open questions](DESIGN.md#open-questions), what answers each, and the default in use

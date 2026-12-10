@@ -40,3 +40,25 @@ jobs:
         run: make test
       - name: Packages build
         run: for package in packages/*/; do uv build --wheel --out-dir /tmp/dist "$package"; done
+
+  pdfa:
+    name: pdfa
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: true
+      - name: Tesseract
+        run: sudo apt-get update -q && sudo apt-get install -qy tesseract-ocr tesseract-ocr-pol
+      - run: uv sync --locked --all-packages
+      - name: Write PDF/A samples
+        run: uv run python tools/checks/pdfa_sample.py samples
+      - name: Check them with veraPDF
+        # v1.30.4
+        run: |
+          docker run --rm -v "$PWD/samples:/data:ro" \
+            verapdf/cli@sha256:33c75662a7e35b4984b1debb67b6be92aaa7831137d3b78f555f67662f8e2733 \
+            --flavour 2b --format text --verbose $(ls samples | sed "s,^,/data/,") | tee report.txt
+          test "$(grep -c '^PASS' report.txt)" = "$(ls samples | wc -l)"
