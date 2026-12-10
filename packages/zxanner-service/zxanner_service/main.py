@@ -10,13 +10,13 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 import uvicorn
-from fastapi import APIRouter, FastAPI
+from fastapi import APIRouter, FastAPI, HTTPException
 from pydantic import BaseModel
 from zxanner_core.app import Application
 from zxanner_core.config import data_folder, load_config
 from zxanner_device.errors import ScannerError
 
-from zxanner_service import __version__
+from zxanner_service import __version__, web
 from zxanner_service.errors import RESPONSES, install
 from zxanner_service.hosts import HostCheck
 from zxanner_service.routes import book, devices, documents, pages, scans
@@ -69,7 +69,14 @@ def create_app(data: Path | None = None, *, look_around: bool = True) -> FastAPI
 
     for part in (devices, scans, pages, documents, book):
         api.include_router(part.router)
+
+    @api.api_route("/{path:path}", include_in_schema=False)
+    async def unknown(path: str) -> None:
+        # Told as the API tells everything, before the web page's route takes it.
+        raise HTTPException(404, f"the API has no /{path}")
+
     app.include_router(api)
+    web.install(app)
     install(app)
     config = load_config((data or data_folder()).expanduser())
     app.add_middleware(HostCheck, allowed=config.allowed_hosts)

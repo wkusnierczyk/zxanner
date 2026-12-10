@@ -1,6 +1,6 @@
 [project]
 name = "zxanner-core"
-version = "0.3.0"
+version = "0.4.0.dev0"
 description = "Image pipeline, storage and presets for zxanner"
 requires-python = ">=3.12"
 dependencies = [

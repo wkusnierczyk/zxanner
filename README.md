@@ -53,6 +53,7 @@ Needs [uv](https://docs.astral.sh/uv/); it fetches Python 3.12 itself.
 make setup   # install the workspace and the git hooks
 make check   # lint, types and tests: what CI runs
 make fmt     # fix formatting
+make ui      # build the web UI into the service; needs Node 22
 ```
 
 | Package | What it is |
@@ -62,6 +63,9 @@ make fmt     # fix formatting
 | `packages/zxanner-core` | Image pipeline, storage, presets |
 | `packages/zxanner-service` | The HTTP service |
 | `packages/zxanner-cli` | The `zx` command |
+| `ui` | The web UI: React, Vite, TypeScript |
+
+To work on the UI, run `uv run zx serve` and, in `ui/`, `npm run dev`.
 
 Work goes through issue branches (`<issue>-<kind>-<slug>`) and pull requests into the open release
 branch, `dev-<version>`. `main` moves only by fast-forward to a finished release branch.

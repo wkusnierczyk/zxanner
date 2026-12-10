@@ -1,0 +1,4 @@
+package-lock.json
+src/api/schema.ts
+test-results
+playwright-report

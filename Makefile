@@ -1,4 +1,4 @@
-.PHONY: setup check lint fmt types structure test version openapi bench hooks
+.PHONY: setup check lint fmt types structure test version openapi ui check-ui bench hooks
 
 setup: ## install the workspace and the git hooks
 	uv sync --all-packages
@@ -31,6 +31,16 @@ version: ## print the version
 
 openapi: ## write the committed contract from the code
 	uv run python -m zxanner_service.schema docs
+	cd ui && npm run api
+
+ui/node_modules: ui/package-lock.json
+	cd ui && npm ci --no-audit --no-fund && touch node_modules
+
+ui: ui/node_modules ## build the web UI into the service's package
+	cd ui && npm run build
+
+check-ui: ui/node_modules ## what CI runs on the UI
+	cd ui && npm run lint && npm run types && npm test
 
 bench: ## measure the pipeline on the reference set, and write bench/results/
 	uv run python -m bench.measure --check

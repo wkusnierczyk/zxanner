@@ -2,6 +2,7 @@
 **/__pycache__
 **/node_modules
 **/tests
+packages/zxanner-service/zxanner_service/web
 .git
 .dev
 bench/results
