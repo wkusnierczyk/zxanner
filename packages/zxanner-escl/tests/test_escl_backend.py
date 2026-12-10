@@ -1,5 +1,6 @@
 import asyncio
-from collections.abc import Callable
+import re
+from collections.abc import AsyncIterator, Callable
 from contextlib import aclosing
 
 import httpx
@@ -241,7 +242,91 @@ async def test_answers_outside_the_protocol() -> None:
     assert (await fails(Session(device))).code is ErrorCode.PROTOCOL_ERROR
     broken = Device(pages=1)
     broken.after = 500
-    assert (await fails(Session(broken))).backend_detail["http_status"] == 500
+    assert (await fails(Session(broken), "feeder")).backend_detail["http_status"] == 500
+
+
+@pytest.mark.parametrize("after", [400, 404, 409, 410, 500, 503])
+async def test_a_page_from_the_glass_is_complete_whatever_comes_after_it(after: int) -> None:
+    device = Device()
+    device.after = after
+    assert len(await Session(device).scan()) == 1
+    # A device that did not say that the job is gone is told to let it go.
+    assert ("DELETE /ScanJobs/42" in device.log) is (after not in (404, 410))
+
+
+async def test_a_page_from_the_glass_needs_no_status_after_it() -> None:
+    device = Device()
+    device.hook = lambda: setattr(device, "status", b"<nonsense")
+    assert len(await Session(device).scan()) == 1
+
+
+async def test_reaching_a_device_again_leaves_requests_under_way_alone() -> None:
+    class Slow(Device):
+        async def handle_async_request(self, request: httpx.Request) -> httpx.Response:
+            await asyncio.sleep(0.15 if request.url.path.endswith("Status") else 0.01)
+            return self.answer(request)
+
+    session = Session(Slow())
+    descriptor = await session.backend.connect("acme.test")
+    request = await session.request(descriptor.id, "feeder")
+    starting = asyncio.create_task(session.backend.start(descriptor.id, request))
+    await asyncio.sleep(0.02)
+    await session.backend.connect("acme.test")
+    assert (await starting).device == descriptor.id
+
+
+async def test_a_device_reached_several_times_at_once_is_asked_one_after_the_other() -> None:
+    class Single(Device):
+        def __init__(self) -> None:
+            super().__init__()
+            self.inside = 0
+
+        async def handle_async_request(self, request: httpx.Request) -> httpx.Response:
+            self.inside += 1
+            assert self.inside == 1
+            await asyncio.sleep(0.01)
+            self.inside -= 1
+            return self.answer(request)
+
+    backend = Session(Single()).backend
+    found = await asyncio.gather(*(backend.connect("acme.test") for _ in range(3)))
+    assert len({d.id for d in found}) == 1
+
+
+async def test_an_answer_without_end_is_cut_off() -> None:
+    class Endless(Device):
+        def answer(self, request: httpx.Request) -> httpx.Response:
+            async def forever() -> AsyncIterator[bytes]:
+                while True:
+                    yield b" " * 65536
+
+            return httpx.Response(200, content=forever())
+
+    with pytest.raises(ScannerError) as caught:
+        await Session(Endless()).backend.connect("acme.test")
+    assert caught.value.code is ErrorCode.PROTOCOL_ERROR
+    assert "MB" in caught.value.detail
+
+
+async def test_one_odd_device_does_not_hide_the_others(caplog: pytest.LogCaptureFixture) -> None:
+    class Mixed(Device):
+        async def handle_async_request(self, request: httpx.Request) -> httpx.Response:
+            if request.url.host == "odd.test":
+                wide = re.sub(rb"(MaxWidth>)\d+", rb"\g<1>" + b"9" * 400, CAPABILITIES)
+                return httpx.Response(200, content=wide)
+            return self.answer(request)
+
+    async def all_of_them(timeout: float) -> list[Service]:
+        return [
+            Service("http://odd.test/eSCL", name="Odd"),
+            Service("http://acme.test/eS\x01CL", name="Garbled"),
+            Service("http://acme.test/eSCL", name="Here"),
+        ]
+
+    backend = EsclBackend(QuirkBook(), timeouts=FAST, transport=Mixed(), browse=all_of_them)
+    assert [d.name for d in await backend.discover(0.1)] == ["Here"]
+    assert "Odd" in caplog.text
+    assert "Garbled" in caplog.text
 
 
 async def test_an_unknown_device() -> None:

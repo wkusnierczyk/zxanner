@@ -216,6 +216,22 @@ prints (`descreen.csv`): a modest gain, whose real use is that nobody has to fin
 
 The contract gains `passes` in `POST /scans` and `POST /documents/{id}/combine`.
 
+### D-023. A device is taken at its word, but not for everything
+
+*Date:* 2026-12-10. *Status:* provisional.
+
+A review found places where a real device's habits would have been read as failures, or its offers taken up though
+nothing could be done with them.
+
+- **Raw pixels are not offered.** eSCL's `application/octet-stream` has no header that says how large or deep the
+  image is. It is left out of the capabilities, like a colour mode nobody knows. The probe still records it.
+- **A PDF comes after any image** when zxanner chooses, since a device may put a whole stack into one. Asked for by
+  name it is still delivered, with the warning `delivered_several_pages` when it holds more than one.
+- **A scan from the glass is complete with its last page.** What the device answers afterwards is logged and no more.
+  A feeder is different: there the status tells a jam from the end of the stack, so an answer that cannot be
+  read still ends the job as failed, with its pages kept.
+- **An answer has to end:** 4 MB for XML, 1.2 GB for a page, unpacked, and 15 minutes.
+
 ## Open questions
 
 The design's [open questions](DESIGN.md#open-questions), what answers each, and the default in use

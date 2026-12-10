@@ -6,6 +6,7 @@ is, and never silent.
 
 from __future__ import annotations
 
+import re
 from enum import StrEnum
 from typing import Final
 
@@ -26,6 +27,7 @@ class DeliveryWarning(StrEnum):
     COLOR_MODE_MISMATCH = "delivered_color_mode_mismatch"
     FORMAT_MISMATCH = "delivered_format_mismatch"
     UNREADABLE = "delivered_unreadable"
+    SEVERAL_PAGES = "delivered_several_pages"
 
 
 def deliver(
@@ -45,7 +47,7 @@ def deliver(
         height=info.height if info else None,
         channels=info.channels if info else None,
         bits=info.bits if info else None,
-        warnings=check(validated, info, region=region),
+        warnings=check(validated, info, region=region) + _check_pages(info, data),
     )
 
 
@@ -84,6 +86,23 @@ def check(
     return tuple(warnings)
 
 
+def _check_pages(info: ImageInfo | None, data: bytes) -> tuple[PageWarning, ...]:
+    """Some devices put a whole stack into one PDF, though a page was asked for."""
+    if info is None or info.mime != "application/pdf":
+        return ()
+    pages = len(re.findall(rb"/Type\s*/Page\b", data))
+    if pages < 2:  # none, where the PDF packs its objects
+        return ()
+    return (
+        PageWarning(
+            code=DeliveryWarning.SEVERAL_PAGES,
+            detail=f"{pages} pages came in one PDF, which cannot be taken apart; ask for an image format",
+            requested=1,
+            delivered=pages,
+        ),
+    )
+
+
 def _check_size(validated: ValidatedRequest, info: ImageInfo, region: Region) -> PageWarning | None:
     if info.width is None:  # a container such as PDF
         return None
@@ -101,6 +120,8 @@ def _check_size(validated: ValidatedRequest, info: ImageInfo, region: Region) ->
 
     delivered = _delivered_resolution(info, region)
     stated = info.dpi and Resolution(x=max(round(info.dpi[0]), 1), y=max(round(info.dpi[1]), 1))
+    if shorter_is_fine and stated and stated != resolution and _close(stated.x, delivered.x):
+        delivered = stated  # the height of a sheet says nothing; its width and its own word agree
     same_scale = info.height is not None and _close_ratio(info.width / width, info.height / height)
     wrong_resolution = same_scale or (stated == delivered and stated != resolution)
     if wrong_resolution:

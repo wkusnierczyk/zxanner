@@ -127,3 +127,10 @@ def test_a_profile_can_be_referred_to_by_name() -> None:
     caps = parse_capabilities(named)
     assert caps.platen is not None
     assert caps.platen.profiles[0] == caps.platen.profiles[2]
+
+
+def test_raw_pixels_are_not_offered() -> None:
+    raw = CAPABILITIES.replace(b"application/pdf", b"application/octet-stream")
+    found = to_capabilities(parse_capabilities(raw))
+    mimes = {f.mime for s in found.sources for p in s.profiles for f in p.formats}
+    assert mimes == {"image/jpeg"}

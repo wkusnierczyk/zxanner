@@ -1,7 +1,7 @@
 from pathlib import Path
 
 import pytest
-from core_samples import DEVICE
+from core_samples import DEVICE, capabilities
 from fake_scanner import load_fixture
 from pydantic import ValidationError
 from zxanner_core.preset import (
@@ -15,7 +15,7 @@ from zxanner_core.preset import (
 )
 from zxanner_core.recipe import RecipeBook
 from zxanner_device.backend import DeviceDescriptor
-from zxanner_device.capabilities import Capabilities, Resolution
+from zxanner_device.capabilities import Capabilities, Format, Resolution
 from zxanner_device.options import NumberOption
 from zxanner_device.validate import ValidatedRequest, validate
 
@@ -199,3 +199,18 @@ def test_built_in_presets_use_recipes_that_exist() -> None:
     assert {p.name for p in BOOK.all()} == {"contract", "receipt", "photo-archive", "quick-preview"}
     for each in BOOK.all():
         assert recipes.get(each.recipe)
+
+
+def test_a_preset_takes_jpeg_rather_than_pdf(tmp_path: Path) -> None:
+    caps = capabilities()
+    profile = caps.sources[0].profiles[0]
+    formats = (Format(mime="application/pdf"), Format(mime="image/jpeg", lossless=False))
+    source = caps.sources[0].model_copy(
+        update={"profiles": (profile.model_copy(update={"formats": formats}),)}
+    )
+    caps = caps.model_copy(update={"sources": (source,)})
+    book = PresetBook(tmp_path)
+    for name in ("contract", "photo-archive", "receipt"):
+        found = resolve(book.get(name), caps, DEVICE)
+        assert isinstance(found, Resolved), found
+        assert found.request.format == "image/jpeg"

@@ -6,6 +6,7 @@ import asyncio
 import contextlib
 import logging
 import uuid
+from collections import defaultdict
 from collections.abc import AsyncGenerator, Awaitable, Callable
 from dataclasses import dataclass
 from typing import ClassVar
@@ -71,6 +72,10 @@ class EsclBackend:
         self._browse = browse
         self._devices: dict[DeviceId, _Device] = {}
         self._jobs: dict[str, _Job] = {}
+        #: One for each address, so that it is reached once at a time.
+        self._reaching: dict[str, asyncio.Lock] = defaultdict(asyncio.Lock)
+        #: Of devices that have moved. Requests may still be under way, so they are closed at the end.
+        self._left: list[EsclClient] = []
 
     async def discover(self, timeout: float) -> list[DeviceDescriptor]:
         services = await self._browse(timeout)
@@ -81,8 +86,10 @@ class EsclBackend:
         for service, result in zip(services, results, strict=True):
             if isinstance(result, DeviceDescriptor):
                 found.append(result)
-            elif isinstance(result, ScannerError):
-                log.warning("%s announces itself at %s but: %s", service.name, service.url, result)
+            elif isinstance(result, Exception):
+                # Whatever it is, it is about this one: the others are there all the same.
+                what = result if isinstance(result, ScannerError) else repr(result)
+                log.warning("%s announces itself at %s but: %s", service.name, service.url, what)
             else:
                 raise result
         return found
@@ -128,12 +135,25 @@ class EsclBackend:
         device, client = running.device, running.device.client
         number = 0
         finished = False
+        due = None if running.validated.source.multi_page else len(job.request.regions)
         try:
             while True:
-                answer = await client.next_document(job.reference)
+                complete = number == due
+                try:
+                    answer = await client.next_document(job.reference, wait=not complete)
+                except ScannerError as error:
+                    if complete and not running.cancelled:
+                        log.info("after the last page: %s", error)
+                        return
+                    raise
                 if running.cancelled:
                     raise ScannerError(ErrorCode.CANCELLED, "the job was cancelled")
                 if isinstance(answer, httpx.Response):
+                    if complete:
+                        # Everything asked of the glass is here. Devices end such a job in many ways,
+                        # and none of them takes the page back.
+                        finished = answer.status_code in GONE
+                        return
                     await self._raise_unless_complete(running, job, answer, number)
                     finished = True
                     return
@@ -156,34 +176,40 @@ class EsclBackend:
     async def close(self) -> None:
         for device in self._devices.values():
             await device.client.close()
+        for client in self._left:
+            await client.close()
+        self._left.clear()
         self._devices.clear()
         self._jobs.clear()
 
     async def _reach(self, url: str, service: Service | None = None) -> DeviceDescriptor:
-        client = EsclClient(url, timeouts=self._timeouts, transport=self._transport)
-        try:
-            caps = await client.capabilities(DeviceQuirks())
-            make, model = make_and_model(caps)
-            descriptor = DeviceDescriptor(
-                backend=self.name,
-                make=make,
-                model=model,
-                serial=caps.serial,
-                uuid=caps.uuid or (service.uuid if service else ""),
-                address=url,
-                name=service.name if service else caps.make_and_model,
-            )
-            quirks = self._quirks.for_device(descriptor)
-            _map(caps, quirks)  # a device whose capabilities make no sense is not offered
-        except BaseException:
-            await client.close()
-            raise
-        replaced = self._devices.get(descriptor.id)
-        self._devices[descriptor.id] = _Device(descriptor, client, quirks, caps.version)
-        busy = any(job.device is replaced for job in self._jobs.values())
-        if replaced and not busy:
-            await replaced.client.close()
-        return descriptor
+        async with self._reaching[url]:
+            # The connection that others may be using stays, if the device is where it was.
+            known = next((d.client for d in self._devices.values() if d.client.url == url), None)
+            client = known or EsclClient(url, timeouts=self._timeouts, transport=self._transport)
+            try:
+                caps = await client.capabilities(DeviceQuirks())
+                make, model = make_and_model(caps)
+                descriptor = DeviceDescriptor(
+                    backend=self.name,
+                    make=make,
+                    model=model,
+                    serial=caps.serial,
+                    uuid=caps.uuid or (service.uuid if service else ""),
+                    address=url,
+                    name=service.name if service else caps.make_and_model,
+                )
+                quirks = self._quirks.for_device(descriptor)
+                _map(caps, quirks)  # a device whose capabilities make no sense is not offered
+            except BaseException:
+                if not known:
+                    await client.close()
+                raise
+            replaced = self._devices.get(descriptor.id)
+            self._devices[descriptor.id] = _Device(descriptor, client, quirks, caps.version)
+            if replaced and replaced.client is not client:
+                self._left.append(replaced.client)
+            return descriptor
 
     def _device(self, device: DeviceId) -> _Device:
         try:
@@ -231,7 +257,7 @@ class EsclBackend:
 def _map(caps: ScannerCapabilities, quirks: DeviceQuirks) -> Capabilities:
     try:
         return quirks.correct(to_capabilities(caps))
-    except (XmlError, ValueError) as error:
+    except (XmlError, ValueError, ArithmeticError) as error:
         raise ScannerError(ErrorCode.PROTOCOL_ERROR, f"unusable capabilities: {error}") from error
 
 
