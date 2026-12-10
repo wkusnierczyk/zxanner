@@ -34,12 +34,13 @@ export function fakeService(routes: Routes) {
       }
       const route = all[key];
       const answer = typeof route === "function" ? (route as (a: Asked) => unknown)(entry) : route;
-      if (answer instanceof Refusal) {
-        return Promise.resolve(Response.json(answer.envelope, { status: answer.status }));
-      }
-      return Promise.resolve(
-        answer === undefined ? new Response(null, { status: 204 }) : Response.json(answer),
-      );
+      // An answer may be a promise, for tests of what happens meanwhile.
+      return Promise.resolve(answer).then((found) => {
+        if (found instanceof Refusal) {
+          return Response.json(found.envelope, { status: found.status });
+        }
+        return found === undefined ? new Response(null, { status: 204 }) : Response.json(found);
+      });
     }),
   );
   return {
