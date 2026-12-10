@@ -11,6 +11,8 @@ from zxanner_device.backend import DeviceDescriptor, DeviceId, PageWarning, Scan
 from zxanner_device.capabilities import Capabilities, Model
 from zxanner_device.errors import ErrorCode
 
+from zxanner_core.recipe import RecipeChoice
+
 
 def now() -> datetime:
     return datetime.now(UTC)
@@ -103,7 +105,7 @@ class DocumentPage(Model):
 
     page: str
     rotate: Literal[0, 90, 180, 270] = 0
-    recipe: str | None = None
+    recipe: RecipeChoice = None
 
 
 class Document(Model):
@@ -111,7 +113,7 @@ class Document(Model):
     name: str = ""
     pages: tuple[DocumentPage, ...] = ()
     #: For every page that has none of its own.
-    recipe: str | None = None
+    recipe: RecipeChoice = None
     preset: str | None = None
     created: datetime = Field(default_factory=now)
     modified: datetime = Field(default_factory=now)

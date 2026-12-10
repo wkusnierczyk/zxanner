@@ -107,8 +107,8 @@ def _check_size(validated: ValidatedRequest, info: ImageInfo, region: Region) ->
         return PageWarning(
             code=DeliveryWarning.RESOLUTION_MISMATCH,
             detail=f"asked for {resolution} dpi, got about {delivered} dpi",
-            requested=resolution,
-            delivered=delivered,
+            requested=resolution.model_dump(),
+            delivered=delivered.model_dump(),
         )
     return PageWarning(
         code=DeliveryWarning.SIZE_MISMATCH,
