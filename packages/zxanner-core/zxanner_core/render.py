@@ -14,7 +14,7 @@ from zxanner_core.recipe import Recipe
 from zxanner_core.records import PageRecord
 from zxanner_core.stages import Context, Outcome, StageReport
 from zxanner_core.stages.geometry import turn
-from zxanner_core.storage import Storage
+from zxanner_core.storage import NotFound, Storage
 
 
 @dataclass(frozen=True)
@@ -76,6 +76,13 @@ class Renderer:
         untouched = longest is None and all(r.outcome is not Outcome.APPLIED for r in reports)
         digest = self.digest(page, recipe, rotate=rotate, longest=longest)
         return Rendered(turn(result, rotate), tuple(reports), untouched and not rotate, digest)
+
+    def cached(self, digest: str) -> Path:
+        """An image made before, by its digest."""
+        path = self.storage.root / "derived" / f"{digest}.png"
+        if not digest.isalnum() or not path.is_file():
+            raise NotFound("render", digest)
+        return path
 
     def png(
         self, page: PageRecord, recipe: Recipe, *, rotate: int = 0, longest: int | None = None

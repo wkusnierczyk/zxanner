@@ -1,4 +1,4 @@
-.PHONY: setup check lint fmt types structure test version bench hooks
+.PHONY: setup check lint fmt types structure test version openapi bench hooks
 
 setup: ## install the workspace and the git hooks
 	uv sync --all-packages
@@ -21,12 +21,16 @@ structure: ## the rules of the design that code can check
 	uv run python -m zxanner_device.quirks check .
 	uv run python tools/checks/structure.py .
 	uv run python tools/version.py check
+	uv run python -m zxanner_service.schema docs --check
 
 test:
 	uv run pytest
 
 version: ## print the version
 	@uv run python tools/version.py
+
+openapi: ## write the committed contract from the code
+	uv run python -m zxanner_service.schema docs
 
 bench: ## measure the pipeline on the reference set, and write bench/results/
 	uv run python -m bench.measure --check
