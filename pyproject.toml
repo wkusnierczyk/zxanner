@@ -46,7 +46,7 @@ ignore = [
 [tool.mypy]
 strict = true
 python_version = "3.12"
-files = ["packages/*/zxanner_*", "tools/fake-scanner/fake_scanner", "tools/checks/structure.py"]
+files = ["packages/*/zxanner_*", "tools/fake-scanner/fake_scanner", "tools/checks/structure.py", "tools/version.py"]
 
 [tool.pytest.ini_options]
 addopts = "--import-mode=importlib --strict-markers -q"
