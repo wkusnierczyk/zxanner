@@ -45,3 +45,10 @@ test("fits a phone", async ({ page }) => {
     expect(over, view).toBeLessThanOrEqual(0);
   }
 });
+
+test("a jam shows on a phone, where the results are below the form", async ({ page, bench }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await bench.hands(FLATBED, { load: 3, faults: { jam_after: 1 } });
+  await bench.scan();
+  await expect(page.getByRole("button", { name: "Go on" })).toBeInViewport();
+});

@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { hasEnded } from "../api/client";
 import { useAction } from "../lib/hooks";
 import { useJobs, type Tracked } from "../lib/jobs";
@@ -23,9 +24,16 @@ export function JobCard({ tracked, onResumed }: { tracked: Tracked; onResumed?: 
   const good = job.state === "completed";
   const quiet = job.state.startsWith("cancelled");
   const advice = ADVICE[job.state];
+  const card = useRef<HTMLElement>(null);
+  const trouble = ended && !good && !quiet;
+  useEffect(() => {
+    // The button that began it may be far down the form, or on a phone above all of this.
+    card.current?.scrollIntoView({ block: "nearest" });
+  }, [trouble]);
   return (
     <section
-      className={`notice job ${ended && !good && !quiet ? "error" : ""}`}
+      ref={card}
+      className={`notice job ${trouble ? "error" : ""}`}
       aria-label={`Job ${job.workflow}`}
     >
       <div className="row" role="status">
