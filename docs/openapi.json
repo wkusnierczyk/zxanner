@@ -1118,6 +1118,12 @@
    },
    "NewDocument": {
     "properties": {
+     "duplex": {
+      "default": false,
+      "description": "Takes the fronts of a stack first, and then its backs",
+      "title": "Duplex",
+      "type": "boolean"
+     },
      "name": {
       "default": "",
       "maxLength": 200,

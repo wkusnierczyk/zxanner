@@ -4,8 +4,9 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from collections.abc import AsyncGenerator, Mapping
+from collections.abc import AsyncGenerator, Iterable, Mapping
 from typing import Self
+from urllib.parse import urlsplit
 
 from zxanner_device import registry
 from zxanner_device.backend import (
@@ -22,6 +23,35 @@ from zxanner_device.quirks import QuirkBook
 from zxanner_device.validate import ValidatedRequest
 
 log = logging.getLogger(__name__)
+
+
+def looks_like_address(text: str) -> bool:
+    return any(mark in text for mark in ".:/") or text == "localhost"
+
+
+def find_device(devices: Iterable[DeviceDescriptor], text: str) -> DeviceDescriptor | None:
+    """A device by its id, the start of it, its address, or part of its name."""
+    known = list(devices)
+    for device in known:
+        if device.id == text:
+            return device
+    wanted = text.casefold()
+    matches = [
+        d
+        for d in known
+        if d.id.startswith(wanted)
+        or _same_address(d.address, text)
+        or wanted in f"{d.make} {d.model} {d.name}".casefold()
+    ]
+    if len(matches) > 1:
+        ids = ", ".join(d.id for d in matches)
+        raise ScannerError(ErrorCode.DEVICE_UNKNOWN, f"{text!r} could be any of {ids}")
+    return matches[0] if matches else None
+
+
+def _same_address(known: str, text: str) -> bool:
+    """An address as it was given, or the host and port within a URL."""
+    return known == text or ("://" in known and urlsplit(known).netloc == text)
 
 
 class DeviceManager:
@@ -91,26 +121,13 @@ class DeviceManager:
 
     def find(self, text: str) -> DeviceDescriptor | None:
         """A known device by its id, the start of it, its address, or part of its name."""
-        if text in self.devices:
-            return self.devices[text]
-        wanted = text.casefold()
-        matches = [
-            d
-            for d in self.devices.values()
-            if d.id.startswith(wanted)
-            or d.address == text
-            or wanted in f"{d.make} {d.model} {d.name}".casefold()
-        ]
-        if len(matches) > 1:
-            ids = ", ".join(d.id for d in matches)
-            raise ScannerError(ErrorCode.DEVICE_UNKNOWN, f"{text!r} could be any of {ids}")
-        return matches[0] if matches else None
+        return find_device(self.devices.values(), text)
 
     async def resolve(self, text: str, timeout: float = 3) -> DeviceDescriptor:
         """`find`, then the text as an address if it can be one, then discovery."""
         if known := self.find(text):
             return known
-        if any(mark in text for mark in ".:/") or text == "localhost":
+        if looks_like_address(text):
             return await self.connect(text)
         await self.discover(timeout)
         if found := self.find(text):

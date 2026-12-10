@@ -13,7 +13,7 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 from zxanner_core.export import Note, OutputSettings, write_export
 from zxanner_core.recipe import RecipeChoice
-from zxanner_core.records import Document, DocumentPage
+from zxanner_core.records import Document, DocumentPage, Duplex
 from zxanner_core.storage import NotFound, StorageError
 from zxanner_core.workflows import finish_duplex
 from zxanner_core.workflows.duplex import turn_over
@@ -31,6 +31,9 @@ class NewDocument(BaseModel):
     pages: list[DocumentPage] = []
     recipe: RecipeChoice = None
     preset: str | None = None
+    duplex: bool = Field(
+        default=False, description="Takes the fronts of a stack first, and then its backs"
+    )
 
 
 class DocumentChange(BaseModel):
@@ -87,7 +90,11 @@ async def list_documents(state: Shared) -> list[Document]:
 async def create_document(body: NewDocument, state: Shared) -> Document:
     state.app.recipes.get(body.recipe)
     return state.app.storage.create_document(
-        tuple(body.pages), name=body.name, recipe=body.recipe, preset=body.preset
+        tuple(body.pages),
+        name=body.name,
+        recipe=body.recipe,
+        preset=body.preset,
+        duplex=Duplex() if body.duplex else None,
     )
 
 

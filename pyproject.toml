@@ -57,5 +57,6 @@ files = ["bench", "packages/*/zxanner_*", "tools/fake-scanner/fake_scanner", "to
 addopts = "--import-mode=importlib --strict-markers -q"
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
+markers = ["here_only: about the data directory on this machine, not a service's"]
 testpaths = ["packages", "tools"]
 filterwarnings = ["error"]

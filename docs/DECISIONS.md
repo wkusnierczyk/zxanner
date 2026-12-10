@@ -166,6 +166,9 @@ additions: `devices/connect`, `devices/{id}/suggest`, `/validate` and `/preview`
 `pages/{id}/photos` and `/split`, `documents/{id}/turn-over` and `/finish-duplex`, `exports`,
 `destinations`, `recipes` and `stages`. They exist so that the UI needs no knowledge of its own.
 
+`POST /documents` takes `duplex`, so that the command line can begin a two-sided stack through the API as
+it does by itself.
+
 Releases before 1.0.0 may change the contract; each change is recorded here.
 
 ## Open questions

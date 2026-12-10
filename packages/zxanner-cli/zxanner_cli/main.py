@@ -41,6 +41,7 @@ from zxanner_cli.output import (
     print_resolved,
     print_status,
 )
+from zxanner_cli.remote import RemoteSession
 from zxanner_cli.scanning import Scanning, Wish
 
 app = typer.Typer(
@@ -79,10 +80,11 @@ ExportTo = Annotated[
 
 class _Options:
     data: Path | None = None
+    api: str | None = None
 
 
 def _session() -> Session:
-    return LocalSession(_Options.data)
+    return RemoteSession(_Options.api) if _Options.api else LocalSession(_Options.data)
 
 
 @app.callback(invoke_without_command=True)
@@ -93,9 +95,18 @@ def root(
         Path | None,
         typer.Option("--data", envvar="ZXANNER_DATA", help="Where scans are kept."),
     ] = None,
+    api: Annotated[
+        str | None,
+        typer.Option(
+            "--api",
+            envvar="ZXANNER_API",
+            help="Ask a service, as http://host:8420, to do the work.",
+        ),
+    ] = None,
 ) -> None:
     logging.basicConfig(level=logging.INFO if verbose else logging.ERROR)
     _Options.data = data
+    _Options.api = api or None
     if version:
         typer.echo(__version__)
         raise typer.Exit
@@ -570,6 +581,8 @@ def recipes_list(json: Json = False) -> None:
 
 
 def _storage() -> Storage:
+    if _Options.api:
+        raise typer.BadParameter("maintenance works on a data directory, not through a service")
     return Storage(_Options.data or data_folder())
 
 
