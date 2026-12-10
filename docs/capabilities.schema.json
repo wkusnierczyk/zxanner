@@ -1,0 +1,544 @@
+{
+ "$defs": {
+  "BoolOption": {
+   "additionalProperties": false,
+   "properties": {
+    "default": {
+     "anyOf": [
+      {
+       "type": "boolean"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Default"
+    },
+    "description": {
+     "default": "",
+     "title": "Description",
+     "type": "string"
+    },
+    "name": {
+     "minLength": 1,
+     "title": "Name",
+     "type": "string"
+    },
+    "title": {
+     "default": "",
+     "title": "Title",
+     "type": "string"
+    },
+    "type": {
+     "const": "bool",
+     "default": "bool",
+     "title": "Type",
+     "type": "string"
+    },
+    "unit": {
+     "default": "",
+     "title": "Unit",
+     "type": "string"
+    }
+   },
+   "required": [
+    "name"
+   ],
+   "title": "BoolOption",
+   "type": "object"
+  },
+  "ChoiceOption": {
+   "additionalProperties": false,
+   "properties": {
+    "choices": {
+     "items": {
+      "type": "string"
+     },
+     "minItems": 1,
+     "title": "Choices",
+     "type": "array"
+    },
+    "default": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Default"
+    },
+    "description": {
+     "default": "",
+     "title": "Description",
+     "type": "string"
+    },
+    "name": {
+     "minLength": 1,
+     "title": "Name",
+     "type": "string"
+    },
+    "title": {
+     "default": "",
+     "title": "Title",
+     "type": "string"
+    },
+    "type": {
+     "const": "choice",
+     "default": "choice",
+     "title": "Type",
+     "type": "string"
+    },
+    "unit": {
+     "default": "",
+     "title": "Unit",
+     "type": "string"
+    }
+   },
+   "required": [
+    "name",
+    "choices"
+   ],
+   "title": "ChoiceOption",
+   "type": "object"
+  },
+  "Color": {
+   "additionalProperties": false,
+   "description": "A colour mode at a bit depth per channel.",
+   "properties": {
+    "bits": {
+     "exclusiveMinimum": 0,
+     "title": "Bits",
+     "type": "integer"
+    },
+    "mode": {
+     "$ref": "#/$defs/ColorMode"
+    }
+   },
+   "required": [
+    "mode",
+    "bits"
+   ],
+   "title": "Color",
+   "type": "object"
+  },
+  "ColorMode": {
+   "enum": [
+    "bw",
+    "grey",
+    "color"
+   ],
+   "title": "ColorMode",
+   "type": "string"
+  },
+  "DiscreteResolutions": {
+   "additionalProperties": false,
+   "properties": {
+    "kind": {
+     "const": "discrete",
+     "default": "discrete",
+     "title": "Kind",
+     "type": "string"
+    },
+    "values": {
+     "items": {
+      "$ref": "#/$defs/Resolution"
+     },
+     "minItems": 1,
+     "title": "Values",
+     "type": "array"
+    }
+   },
+   "required": [
+    "values"
+   ],
+   "title": "DiscreteResolutions",
+   "type": "object"
+  },
+  "Format": {
+   "additionalProperties": false,
+   "description": "A delivery format. `lossless` is `None` when the format alone does not tell (PDF, TIFF).",
+   "properties": {
+    "lossless": {
+     "anyOf": [
+      {
+       "type": "boolean"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Lossless"
+    },
+    "mime": {
+     "minLength": 3,
+     "title": "Mime",
+     "type": "string"
+    }
+   },
+   "required": [
+    "mime"
+   ],
+   "title": "Format",
+   "type": "object"
+  },
+  "NumberOption": {
+   "additionalProperties": false,
+   "description": "A number within a range, on a grid when `step` is set.",
+   "properties": {
+    "default": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Default"
+    },
+    "description": {
+     "default": "",
+     "title": "Description",
+     "type": "string"
+    },
+    "maximum": {
+     "title": "Maximum",
+     "type": "number"
+    },
+    "minimum": {
+     "title": "Minimum",
+     "type": "number"
+    },
+    "name": {
+     "minLength": 1,
+     "title": "Name",
+     "type": "string"
+    },
+    "step": {
+     "anyOf": [
+      {
+       "exclusiveMinimum": 0,
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Step"
+    },
+    "title": {
+     "default": "",
+     "title": "Title",
+     "type": "string"
+    },
+    "type": {
+     "const": "number",
+     "default": "number",
+     "title": "Type",
+     "type": "string"
+    },
+    "unit": {
+     "default": "",
+     "title": "Unit",
+     "type": "string"
+    }
+   },
+   "required": [
+    "name",
+    "minimum",
+    "maximum"
+   ],
+   "title": "NumberOption",
+   "type": "object"
+  },
+  "Option": {
+   "discriminator": {
+    "mapping": {
+     "bool": "#/$defs/BoolOption",
+     "choice": "#/$defs/ChoiceOption",
+     "number": "#/$defs/NumberOption"
+    },
+    "propertyName": "type"
+   },
+   "oneOf": [
+    {
+     "$ref": "#/$defs/NumberOption"
+    },
+    {
+     "$ref": "#/$defs/BoolOption"
+    },
+    {
+     "$ref": "#/$defs/ChoiceOption"
+    }
+   ]
+  },
+  "Resolution": {
+   "additionalProperties": false,
+   "properties": {
+    "x": {
+     "exclusiveMinimum": 0,
+     "title": "X",
+     "type": "integer"
+    },
+    "y": {
+     "exclusiveMinimum": 0,
+     "title": "Y",
+     "type": "integer"
+    }
+   },
+   "required": [
+    "x",
+    "y"
+   ],
+   "title": "Resolution",
+   "type": "object"
+  },
+  "ResolutionRange": {
+   "additionalProperties": false,
+   "properties": {
+    "kind": {
+     "const": "range",
+     "default": "range",
+     "title": "Kind",
+     "type": "string"
+    },
+    "x": {
+     "$ref": "#/$defs/Steps"
+    },
+    "y": {
+     "$ref": "#/$defs/Steps"
+    }
+   },
+   "required": [
+    "x",
+    "y"
+   ],
+   "title": "ResolutionRange",
+   "type": "object"
+  },
+  "Resolutions": {
+   "discriminator": {
+    "mapping": {
+     "discrete": "#/$defs/DiscreteResolutions",
+     "range": "#/$defs/ResolutionRange"
+    },
+    "propertyName": "kind"
+   },
+   "oneOf": [
+    {
+     "$ref": "#/$defs/DiscreteResolutions"
+    },
+    {
+     "$ref": "#/$defs/ResolutionRange"
+    }
+   ]
+  },
+  "SettingProfile": {
+   "additionalProperties": false,
+   "description": "Colours, formats and resolutions that a source supports together, in any combination.\n\nA device whose resolutions depend on the colour mode, say, declares one profile for each.",
+   "properties": {
+    "colors": {
+     "items": {
+      "$ref": "#/$defs/Color"
+     },
+     "minItems": 1,
+     "title": "Colors",
+     "type": "array"
+    },
+    "formats": {
+     "items": {
+      "$ref": "#/$defs/Format"
+     },
+     "minItems": 1,
+     "title": "Formats",
+     "type": "array"
+    },
+    "resolutions": {
+     "$ref": "#/$defs/Resolutions"
+    }
+   },
+   "required": [
+    "colors",
+    "formats",
+    "resolutions"
+   ],
+   "title": "SettingProfile",
+   "type": "object"
+  },
+  "Size": {
+   "additionalProperties": false,
+   "properties": {
+    "height": {
+     "exclusiveMinimum": 0,
+     "title": "Height",
+     "type": "number"
+    },
+    "width": {
+     "exclusiveMinimum": 0,
+     "title": "Width",
+     "type": "number"
+    }
+   },
+   "required": [
+    "width",
+    "height"
+   ],
+   "title": "Size",
+   "type": "object"
+  },
+  "SourceCapabilities": {
+   "additionalProperties": false,
+   "description": "What one input source can do. `name` is an open set; the constants above are the usual ones.",
+   "properties": {
+    "adjustments": {
+     "default": [],
+     "items": {
+      "$ref": "#/$defs/Option"
+     },
+     "title": "Adjustments",
+     "type": "array"
+    },
+    "capacity": {
+     "anyOf": [
+      {
+       "exclusiveMinimum": 0,
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Capacity"
+    },
+    "duplex": {
+     "default": false,
+     "title": "Duplex",
+     "type": "boolean"
+    },
+    "maximum": {
+     "$ref": "#/$defs/Size"
+    },
+    "minimum": {
+     "$ref": "#/$defs/Size"
+    },
+    "multi_page": {
+     "title": "Multi Page",
+     "type": "boolean"
+    },
+    "name": {
+     "minLength": 1,
+     "title": "Name",
+     "type": "string"
+    },
+    "profiles": {
+     "items": {
+      "$ref": "#/$defs/SettingProfile"
+     },
+     "minItems": 1,
+     "title": "Profiles",
+     "type": "array"
+    },
+    "title": {
+     "default": "",
+     "title": "Title",
+     "type": "string"
+    }
+   },
+   "required": [
+    "name",
+    "multi_page",
+    "maximum",
+    "minimum",
+    "profiles"
+   ],
+   "title": "SourceCapabilities",
+   "type": "object"
+  },
+  "Steps": {
+   "additionalProperties": false,
+   "description": "An inclusive integer range with a step.",
+   "properties": {
+    "maximum": {
+     "exclusiveMinimum": 0,
+     "title": "Maximum",
+     "type": "integer"
+    },
+    "minimum": {
+     "exclusiveMinimum": 0,
+     "title": "Minimum",
+     "type": "integer"
+    },
+    "step": {
+     "default": 1,
+     "exclusiveMinimum": 0,
+     "title": "Step",
+     "type": "integer"
+    }
+   },
+   "required": [
+    "minimum",
+    "maximum"
+   ],
+   "title": "Steps",
+   "type": "object"
+  }
+ },
+ "additionalProperties": false,
+ "description": "Everything a device declares.\n\n`extras` holds backend-specific options under namespaced names (`escl.*`, `sane.*`), typed so that\nthey can be offered without knowing what they mean.",
+ "properties": {
+  "backend": {
+   "title": "Backend",
+   "type": "string"
+  },
+  "extras": {
+   "default": [],
+   "items": {
+    "$ref": "#/$defs/Option"
+   },
+   "title": "Extras",
+   "type": "array"
+  },
+  "firmware": {
+   "default": "",
+   "title": "Firmware",
+   "type": "string"
+  },
+  "make": {
+   "title": "Make",
+   "type": "string"
+  },
+  "model": {
+   "title": "Model",
+   "type": "string"
+  },
+  "multiple_regions": {
+   "default": false,
+   "title": "Multiple Regions",
+   "type": "boolean"
+  },
+  "sources": {
+   "items": {
+    "$ref": "#/$defs/SourceCapabilities"
+   },
+   "minItems": 1,
+   "title": "Sources",
+   "type": "array"
+  }
+ },
+ "required": [
+  "make",
+  "model",
+  "backend",
+  "sources"
+ ],
+ "title": "Capabilities",
+ "type": "object"
+}

@@ -39,7 +39,7 @@ def unused_pages(storage: Storage) -> list[str]:
 def clear_derived(storage: Storage) -> int:
     """Empties the cache of rendered pages, which are made again when needed. Returns the bytes."""
     freed = 0
-    for path in (storage.root / "derived").iterdir():
+    for path in (storage.root / "derived").rglob("*"):
         if path.is_file():
             freed += path.stat().st_size
             path.unlink()

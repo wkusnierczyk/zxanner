@@ -94,12 +94,16 @@ def photo_recipe(photo: Photo) -> Recipe:
     return Recipe(name="photo-cut", description="One photo of several", stages=(stage,))
 
 
+def page_raster(storage: Storage, page: PageRecord) -> Raster:
+    return decode(storage.master(page), page.mime, page_dpi(page))
+
+
 def split_photos(
     storage: Storage, page: PageRecord, *, name: str = "", photos: list[Photo] | None = None
 ) -> Document:
     """A document with a page for each photo, found here or given by a person."""
     if photos is None:
-        photos = find_photos(decode(storage.master(page), page.mime, page_dpi(page)))
+        photos = find_photos(page_raster(storage, page))
     if not photos:
         raise NoPhotos(page.id)
     entries = tuple(DocumentPage(page=page.id, recipe=photo_recipe(photo)) for photo in photos)

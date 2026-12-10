@@ -19,7 +19,7 @@ from zxanner_device.errors import ScannerError
 from zxanner_service import __version__
 from zxanner_service.errors import RESPONSES, install
 from zxanner_service.hosts import HostCheck
-from zxanner_service.routes import devices, scans
+from zxanner_service.routes import book, devices, documents, pages, scans
 from zxanner_service.state import State
 
 log = logging.getLogger(__name__)
@@ -67,7 +67,7 @@ def create_app(data: Path | None = None, *, look_around: bool = True) -> FastAPI
     async def health() -> Health:
         return Health(status="ok", version=__version__)
 
-    for part in (devices, scans):
+    for part in (devices, scans, pages, documents, book):
         api.include_router(part.router)
     app.include_router(api)
     install(app)

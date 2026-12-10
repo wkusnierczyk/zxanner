@@ -155,6 +155,19 @@ nothing by itself, but the rule that no telemetry package appears in a lockfile 
 and making one is the owner's decision. The cost is missing FastAPI's later fixes. The alternatives are an
 exception for this one package, or Starlette without FastAPI.
 
+### D-019. The contract is two committed files
+
+*Date:* 2026-12-10. *Status:* provisional.
+
+`docs/openapi.json` (the API) and `docs/capabilities.schema.json` (the neutral capability model) are
+generated from the code and committed. CI fails when they are stale, and when one changes in a pull
+request that does not touch this file. The first version covers what the design sketches, with these
+additions: `devices/connect`, `devices/{id}/suggest`, `/validate` and `/preview`, `jobs/{id}/resume`,
+`pages/{id}/photos` and `/split`, `documents/{id}/turn-over` and `/finish-duplex`, `exports`,
+`destinations`, `recipes` and `stages`. They exist so that the UI needs no knowledge of its own.
+
+Releases before 1.0.0 may change the contract; each change is recorded here.
+
 ## Open questions
 
 The design's [open questions](DESIGN.md#open-questions), what answers each, and the default in use

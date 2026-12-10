@@ -7,6 +7,7 @@ from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any
 
+import contract
 import httpx
 import pytest
 import uvicorn
@@ -53,7 +54,8 @@ class Service:
             time.sleep(0.01)
         port = self.server.servers[0].sockets[0].getsockname()[1]
         self.url = f"http://127.0.0.1:{port}"
-        self.http = httpx.Client(base_url=f"{self.url}/api", timeout=30)
+        hooks = {"response": [contract.check]}
+        self.http = httpx.Client(base_url=f"{self.url}/api", timeout=30, event_hooks=hooks)
 
     def stop(self) -> None:
         self.http.close()

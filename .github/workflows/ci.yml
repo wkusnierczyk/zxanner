@@ -23,6 +23,12 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # A pull request checks out its merge commit; the first parent is the base branch.
+          fetch-depth: 2
+      - name: A changed contract comes with a recorded decision
+        if: github.event_name == 'pull_request'
+        run: tools/checks/contract-freeze.sh HEAD^1 HEAD
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           enable-cache: true
